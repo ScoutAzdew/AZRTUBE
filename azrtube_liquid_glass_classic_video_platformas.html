@@ -1,0 +1,3679 @@
+<!DOCTYPE html>
+<html lang="az" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AZRTUBE" />
+  <title>AZRTUBE</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(18, 18, 22, 0.76);
+      --surface-solid: #141419;
+      --surface-2: rgba(28, 28, 34, 0.82);
+      --surface-2-solid: #1E1E26;
+      --pill-classic: #2A2A34;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --ink: #F5F5F7;
+      --muted: #8E8E93;
+      --accent: #FFFFFF;
+      --accent-ink: #000000;
+      --crimson: #E11D48;
+      --green: #30D158;
+      --glass-bg: linear-gradient(180deg, rgba(32, 32, 40, 0.62) 0%, rgba(16, 16, 22, 0.72) 100%);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 12px 32px rgba(0, 0, 0, 0.52);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-pop: cubic-bezier(0.22, 1.32, 0.36, 1);
+      --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    body.light-bg {
+      --surface: rgba(255, 255, 255, 0.72);
+      --surface-solid: #FFFFFF;
+      --surface-2: rgba(235, 238, 245, 0.85);
+      --surface-2-solid: #E6E9F0;
+      --pill-classic: #D8DCE6;
+      --border: rgba(0, 0, 0, 0.10);
+      --border-strong: rgba(0, 0, 0, 0.18);
+      --ink: #111116;
+      --muted: #5C5C66;
+      --accent: #111116;
+      --accent-ink: #FFFFFF;
+      --glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(238, 241, 248, 0.68) 100%);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 10px 28px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      min-height: 100dvh;
+      transition: background-color 0.35s var(--ease-ios), color 0.25s ease;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      outline: none;
+    }
+    button { cursor: pointer; }
+    img { display: block; max-width: 100%; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ============================================================
+       BACKGROUND LAYERS: WALLPAPER + DIM + 60FPS HOLIDAY CANVAS
+       ============================================================ */
+    #bg-wallpaper-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #bg-wallpaper-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      transform: scale(1.06);
+      transition: filter 0.25s ease;
+    }
+    #bg-wallpaper-dim {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #holiday-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    #app-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+    }
+
+    /* ============================================================
+       CUSTOMIZABLE AZRTUBE LOGO ICON BADGE (5 SHAPES + AUTO CONTRAST)
+       ============================================================ */
+    .azr-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background-color: var(--logo-bg, #000000);
+      color: var(--logo-fg, #FFFFFF);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: background-color 0.25s ease, color 0.25s ease, border-radius 0.28s var(--ease-spring), clip-path 0.28s var(--ease-spring);
+      overflow: hidden;
+    }
+    .azr-logo-badge.shape-squircle { border-radius: 28%; clip-path: none; }
+    .azr-logo-badge.shape-circle { border-radius: 50%; clip-path: none; }
+    .azr-logo-badge.shape-square { border-radius: 10%; clip-path: none; }
+    .azr-logo-badge.shape-hexagon {
+      border-radius: 0;
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+    }
+    .azr-logo-badge.shape-teardrop { border-radius: 50% 50% 50% 12%; clip-path: none; }
+
+    /* ============================================================
+       1.4s GLOWING OPENING SPLASH ANIMATION
+       ============================================================ */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.4s var(--ease-ios), transform 0.46s var(--ease-ios);
+    }
+    #splash.hide {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .splash-aura {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(225, 29, 72, 0.18) 45%, rgba(0, 0, 0, 0) 74%);
+      filter: blur(28px);
+      opacity: 0;
+      transform: scale(0.7);
+      pointer-events: none;
+    }
+    #splash.active .splash-aura {
+      animation: splashAura 1.2s var(--ease-spring) 0.12s forwards;
+    }
+    @keyframes splashAura {
+      0% { opacity: 0; transform: scale(0.7); }
+      48% { opacity: 1; transform: scale(1.12); }
+      100% { opacity: 0.45; transform: scale(1); }
+    }
+    .splash-logo-wrap {
+      position: relative;
+      width: 108px;
+      height: 108px;
+    }
+    #splash.active .sp-stroke {
+      stroke-dasharray: 1400;
+      stroke-dashoffset: 1400;
+      animation: drawStroke 0.68s var(--ease-spring) forwards;
+    }
+    #splash.active .sp-stroke.s2 { animation-delay: 0.1s; }
+    #splash.active .sp-stroke.s3 { animation-delay: 0.18s; }
+    #splash.active .sp-stroke.s4 { animation-delay: 0.26s; }
+    @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+    .splash-wordmark {
+      margin-top: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.36em;
+      text-indent: 0.36em;
+      color: #F5F5F7;
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    #splash.active .splash-wordmark {
+      animation: wordmarkIn 0.44s var(--ease-spring) 0.46s forwards;
+    }
+    @keyframes wordmarkIn { to { opacity: 1; transform: translateY(0); } }
+
+    /* ============================================================
+       TOP NAVIGATION HEADER (LIQUID GLASS & CLASSIC)
+       ============================================================ */
+    #topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 60;
+      padding: calc(8px + var(--safe-top)) 14px 8px;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.24s ease;
+    }
+    body.light-bg #topbar { background: rgba(242, 244, 248, 0.72); }
+    .topbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .liq-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--glass-rim);
+      transition: transform 0.28s var(--ease-pop), border-color 0.2s ease, background 0.22s ease;
+      flex-shrink: 0;
+    }
+    .liq-btn.orb { width: 38px; padding: 0; }
+    .liq-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0;
+      background: radial-gradient(circle 42px at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.34), transparent 72%);
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .liq-btn:hover::before, .liq-btn:active::before { opacity: 1; }
+    .liq-btn:active { transform: scale(0.92); }
+
+    .signal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--crimson);
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       ZERO-JITTER LIQUID GLASS TRACKS (TOP CATEGORIES + BOTTOM DOCK)
+       ============================================================ */
+    .lg-track-outer {
+      position: relative;
+      overflow-x: auto;
+      padding: 12px 2px 14px;
+      margin: -8px 0 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .lg-capsule {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      overflow: visible;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--glass-rim);
+    }
+
+    /* Zero CSS transition on transform/width so rAF spring is 100% jitter-free */
+    .lg-lens {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 999px;
+      pointer-events: none;
+      will-change: transform, width;
+      transform-origin: center center;
+      z-index: 1;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      overflow: hidden;
+      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    body.light-bg .lg-lens {
+      background: rgba(0, 0, 0, 0.08);
+      border-color: rgba(0, 0, 0, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+    .lg-glint {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      background:
+        radial-gradient(circle 34px at var(--sx, 35%) 18%, rgba(255, 255, 255, 0.62), transparent 68%),
+        radial-gradient(circle 34px at 78% 86%, rgba(160, 210, 255, 0.24), transparent 72%);
+      pointer-events: none;
+    }
+    .lg-lens.lifted {
+      z-index: 30;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(170, 210, 255, 0.10) 100%);
+      border-color: rgba(255, 255, 255, 0.48);
+      backdrop-filter: blur(2px) saturate(1.9) brightness(1.12);
+      -webkit-backdrop-filter: blur(2px) saturate(1.9) brightness(1.12);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.90),
+        inset 0 -1.5px 2px rgba(175, 220, 255, 0.42),
+        0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+    .lg-lens.lifted .lg-glint { opacity: 1; }
+
+    .cat-item {
+      position: relative;
+      z-index: 10;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      color: var(--muted);
+      transition: color 0.16s ease;
+    }
+    .cat-item.active { color: var(--ink); font-weight: 600; }
+
+    /* ============================================================
+       EXPANDING BOTTOM LIQUID GLASS DOCK + FULL-BAR LUPA MORPH
+       ============================================================ */
+    #dock-outer {
+      position: fixed;
+      left: 0; right: 0;
+      bottom: calc(14px + var(--safe-bottom));
+      z-index: 75;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    /* Autocomplete Dropdown floating cleanly above the expanded bottom search bar */
+    #dock-suggestions {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 10px;
+      border-radius: 20px;
+      padding: 6px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+      -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+      display: none;
+      transform-origin: bottom center;
+      animation: sugPop 0.24s var(--ease-spring);
+    }
+    #dock-suggestions.open { display: block; }
+    @keyframes sugPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .sug-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .sug-item:hover { background: rgba(255, 255, 255, 0.10); }
+    body.light-bg .sug-item:hover { background: rgba(0, 0, 0, 0.06); }
+
+    .dock-row {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 500px;
+      height: 62px;
+    }
+
+    /* Left/Main Nav Capsule -> Collapses smoothly into circular AZRTUBE Logo button */
+    #dock-capsule {
+      flex: 1 1 auto;
+      min-width: 62px;
+      height: 62px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 0 5px;
+      transition: flex 0.44s var(--ease-spring), width 0.44s var(--ease-spring), padding 0.38s var(--ease-spring);
+    }
+    .dock-tab {
+      position: relative;
+      z-index: 10;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--muted);
+      transition: opacity 0.22s ease, transform 0.3s var(--ease-spring), color 0.18s ease;
+    }
+    .dock-tab.active { color: var(--ink); }
+    .dock-tab svg { width: 20px; height: 20px; }
+    .dock-tab span { font-size: 10px; font-weight: 500; line-height: 1; }
+
+    /* Collapsed AZRTUBE Logo Button inside left capsule */
+    #dock-logo-btn {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.55);
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.38s var(--ease-spring);
+    }
+
+    /* Right Lupa Pill -> Smoothly expands to fill entire remaining width */
+    #dock-search-pill {
+      flex: 0 0 62px;
+      width: 62px;
+      height: 62px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      overflow: hidden;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--glass-rim);
+      transition: flex 0.44s var(--ease-spring), width 0.44s var(--ease-spring), padding 0.38s var(--ease-spring), border-color 0.22s ease;
+    }
+    #dock-search-trigger {
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+    #dock-search-form {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.26s ease 0.08s;
+    }
+    #dock-search-inp {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    #dock-search-inp::placeholder { color: var(--muted); }
+
+    /* SEARCH EXPANDED STATE */
+    .dock-row.search-expanded #dock-capsule {
+      flex: 0 0 62px;
+      width: 62px;
+      padding: 0;
+      overflow: hidden;
+    }
+    .dock-row.search-expanded #dock-capsule .dock-tab,
+    .dock-row.search-expanded #dock-capsule #dock-lens {
+      opacity: 0;
+      transform: scale(0.6);
+      pointer-events: none;
+    }
+    .dock-row.search-expanded #dock-logo-btn {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+    .dock-row.search-expanded #dock-search-pill {
+      flex: 1 1 auto;
+      width: auto;
+      padding: 0 8px 0 4px;
+      justify-content: flex-start;
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+    body.light-bg .dock-row.search-expanded #dock-search-pill {
+      border-color: rgba(0, 0, 0, 0.28);
+    }
+    .dock-row.search-expanded #dock-search-trigger {
+      width: 44px;
+    }
+    .dock-row.search-expanded #dock-search-form {
+      width: 100%;
+      flex: 1;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ============================================================
+       CLASSIC MODE (ZERO BLUR, CRISP MATTE SURFACES, SAME LAYOUT)
+       ============================================================ */
+    body.classic-mode #topbar {
+      background: var(--surface-solid) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    body.classic-mode .liq-btn,
+    body.classic-mode .lg-capsule,
+    body.classic-mode #dock-search-pill,
+    body.classic-mode #dock-suggestions,
+    body.classic-mode .sheet-box,
+    body.classic-mode #ctx-menu {
+      background: var(--surface-solid) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38) !important;
+    }
+    body.classic-mode .liq-btn::before { display: none !important; }
+    body.classic-mode .lg-capsule { overflow: hidden !important; }
+    body.classic-mode .lg-lens,
+    body.classic-mode .lg-lens.lifted {
+      z-index: 1 !important;
+      background: var(--pill-classic) !important;
+      border: none !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    body.classic-mode .lg-glint { display: none !important; }
+    body.classic-mode .modal-wrap {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: rgba(0, 0, 0, 0.84) !important;
+    }
+    .tap-ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(0);
+      animation: rippleOut 0.42s var(--ease-ios) forwards;
+      pointer-events: none;
+    }
+    @keyframes rippleOut { to { transform: scale(2.6); opacity: 0; } }
+
+    /* ============================================================
+       MAIN CONTENT, TASTE BAR & VIDEO GRID
+       ============================================================ */
+    #main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: calc(68px + var(--safe-top)) 14px calc(108px + var(--safe-bottom));
+    }
+    .view {
+      display: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.22s var(--ease-ios), transform 0.28s var(--ease-spring);
+    }
+    .view.active { display: block; }
+    .view.visible { opacity: 1; transform: translateY(0); }
+
+    .taste-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 13px;
+      margin-bottom: 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .taste-pill {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (min-width: 600px) { .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1260px) { .video-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+    .v-card {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.22s var(--ease-spring);
+    }
+    .v-card:active { transform: scale(0.98); }
+    .v-thumb {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+    }
+    .v-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.38s var(--ease-spring);
+    }
+    .v-card:hover .v-thumb img { transform: scale(1.04); }
+    .v-dur {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: rgba(0, 0, 0, 0.86);
+      font-size: 10px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .v-dur.live { background: var(--crimson); }
+    .v-reason {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 10px;
+      font-weight: 500;
+      color: #FFFFFF;
+      max-width: calc(100% - 16px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .v-body {
+      display: flex;
+      gap: 10px;
+      padding: 10px 2px 0;
+      align-items: flex-start;
+    }
+    .v-av {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .v-av img { width: 100%; height: 100%; object-fit: cover; }
+    .v-meta { flex: 1; min-width: 0; }
+    .v-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .v-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .v-more {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .v-more:hover { background: var(--surface-2); color: var(--ink); }
+
+    /* ============================================================
+       WATCH MODAL, 2-TIER PLAYER & MINI-PLAYER
+       ============================================================ */
+    #watch-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.36s var(--ease-spring), opacity 0.24s var(--ease-ios);
+    }
+    #watch-modal.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .watch-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px calc(44px + var(--safe-bottom));
+    }
+    .watch-grid {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 1024px) {
+      .watch-grid { grid-template-columns: minmax(0, 1.85fr) minmax(320px, 0.95fr); }
+      .watch-grid.theatre { grid-template-columns: 1fr; }
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000000;
+      border: 1px solid var(--border);
+    }
+
+    .azr-player-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      color: #FFFFFF;
+    }
+    .azr-player-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      display: block;
+    }
+    .azr-controls {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.58) 0%, transparent 28%, transparent 62%, rgba(0, 0, 0, 0.86) 100%);
+      padding: 12px 14px;
+      opacity: 1;
+      transition: opacity 0.24s ease;
+      z-index: 12;
+    }
+    .azr-player-box.controls-hidden .azr-controls {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .azr-scrub-wrap {
+      position: relative;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .azr-scrub-bg {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      overflow: hidden;
+    }
+    .azr-scrub-fill {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: #FFFFFF;
+      width: 0%;
+    }
+    .azr-loading {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 18;
+    }
+    .azr-spin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #FFFFFF;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .engine-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 6px;
+      border-radius: 15px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .eng-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .eng-btn.active { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+    #mini-player {
+      position: fixed;
+      right: 14px;
+      bottom: calc(92px + var(--safe-bottom));
+      width: 268px;
+      z-index: 95;
+      border-radius: 18px;
+      overflow: hidden;
+      display: none;
+      touch-action: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+    }
+    #mini-player.show { display: block; }
+
+    /* ============================================================
+       UI COMPONENTS: CARDS, SWITCHES, MODALS, SHORTS, SWATCHES
+       ============================================================ */
+    .sec-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 4px 8px;
+    }
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .group-row {
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .group-row:last-child { border-bottom: none; }
+    .row-title { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+    .row-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .ios-sw {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(128, 128, 138, 0.38);
+      padding: 2px;
+      flex-shrink: 0;
+      transition: background 0.24s var(--ease-ios);
+    }
+    .ios-sw[aria-checked="true"] { background: var(--green); }
+    .ios-sw span {
+      display: block;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      transition: transform 0.28s var(--ease-spring);
+    }
+    .ios-sw[aria-checked="true"] span { transform: translateX(20px); }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.2s var(--ease-spring);
+    }
+    .btn-primary:active { transform: scale(0.94); }
+
+    .btn-soft {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.2s var(--ease-spring);
+    }
+    .btn-soft:active { transform: scale(0.94); }
+    .btn-soft.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+    .inp {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    textarea.inp { height: auto; padding: 10px 12px; resize: vertical; }
+
+    .swatch-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .swatch-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      transition: transform 0.2s var(--ease-spring), border-color 0.2s ease;
+    }
+    .swatch-btn.active { transform: scale(1.14); border-color: var(--crimson); }
+
+    .modal-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 130;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s var(--ease-ios);
+    }
+    @media (min-width: 640px) { .modal-wrap.center-sm { align-items: center; padding: 16px; } }
+    .modal-wrap.open { opacity: 1; pointer-events: auto; }
+    .sheet-box {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      border-radius: 26px 26px 0 0;
+      padding: 16px 18px calc(24px + var(--safe-bottom));
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      transform: translateY(30px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.34s var(--ease-spring), opacity 0.22s var(--ease-ios);
+    }
+    @media (min-width: 640px) { .modal-wrap.center-sm .sheet-box { border-radius: 26px; padding-bottom: 22px; } }
+    .modal-wrap.open .sheet-box { transform: translateY(0) scale(1); opacity: 1; }
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(150, 150, 160, 0.35);
+      margin: 0 auto 14px;
+    }
+
+    /* ============================================================
+       ROBLOX-STYLE PROGRESSIVE BAN / WARNING OVERLAY
+       ============================================================ */
+    #ban-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(0, 0, 0, 0.90);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    #ban-overlay.open { display: flex; }
+    .ban-card {
+      width: 100%;
+      max-width: 480px;
+      border-radius: 26px;
+      padding: 24px 22px;
+      background: #131318;
+      color: #F5F5F7;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92);
+    }
+    .ban-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    /* Shorts, Context Menu, Toast */
+    .shorts-wrap {
+      height: calc(100dvh - 180px);
+      max-width: 420px;
+      margin: 0 auto;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+    }
+    .short-card {
+      position: relative;
+      height: calc(100dvh - 186px);
+      margin-bottom: 16px;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+    .comment-card {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .comment-card:last-child { border-bottom: none; }
+
+    #ctx-bg { position: fixed; inset: 0; z-index: 150; background: rgba(0, 0, 0, 0.55); display: none; }
+    #ctx-bg.open { display: block; }
+    #ctx-menu {
+      position: fixed;
+      z-index: 155;
+      width: 236px;
+      border-radius: 18px;
+      padding: 6px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+      transform: scale(0.9);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s var(--ease-spring), opacity 0.16s ease;
+    }
+    #ctx-menu.open { transform: scale(1); opacity: 1; pointer-events: auto; }
+    .ctx-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .ctx-btn:hover { background: var(--surface-2); }
+
+    #toast {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      left: 50%;
+      z-index: 9500;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transform: translate(-50%, -14px);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.26s var(--ease-spring), opacity 0.18s ease;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- BACKGROUND LAYERS -->
+  <div id="bg-wallpaper-layer">
+    <img id="bg-wallpaper-img" src="" alt="" />
+    <div id="bg-wallpaper-dim"></div>
+  </div>
+  <canvas id="holiday-canvas"></canvas>
+
+  <!-- 1.4s GLOWING AZRTUBE OPENING SPLASH -->
+  <div id="splash" class="active" title="Keçmək üçün toxun">
+    <div class="splash-aura"></div>
+    <div class="splash-logo-wrap azr-logo-badge shape-squircle" id="splash-logo-badge">
+      <svg width="76" height="76" viewBox="0 0 1000 1000" fill="none">
+        <g stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" transform="translate(-16,-28)">
+          <path class="sp-stroke s1" d="M 116 755 L 526 304 L 668 498"/>
+          <path class="sp-stroke s2" d="M 696 544 L 883 793"/>
+          <path class="sp-stroke s3" d="M 122 376 Q 528 304 928 366"/>
+          <path class="sp-stroke s4" d="M 188 466 Q 556 396 960 444"/>
+        </g>
+      </svg>
+    </div>
+    <div class="splash-wordmark">AZRTUBE</div>
+  </div>
+
+  <!-- FLOATING TOAST -->
+  <div id="toast">
+    <span id="toast-msg">AZRTUBE</span>
+    <button id="toast-act" style="display:none;color:var(--green);font-weight:700;font-size:11.5px;"></button>
+  </div>
+
+  <div id="app-shell">
+    <!-- TOP HEADER -->
+    <header id="topbar">
+      <div class="topbar-inner">
+        <button id="brand-btn" class="liq-btn" style="padding:0 12px 0 6px;" title="Əsas səhifə (2x klik: açılış animasiyası)">
+          <span class="azr-logo-badge shape-squircle" style="width:28px;height:28px;">
+            <svg width="20" height="20" viewBox="0 0 1000 1000" fill="none">
+              <g stroke="currentColor" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" transform="translate(-16,-28)">
+                <path d="M 116 755 L 526 304 L 668 498"/>
+                <path d="M 696 544 L 883 793"/>
+                <path d="M 122 376 Q 528 304 928 366"/>
+                <path d="M 188 466 Q 556 396 960 444"/>
+              </g>
+            </svg>
+          </span>
+          <span style="font-weight:700;letter-spacing:0.14em;font-size:12px;">AZRTUBE</span>
+          <span class="signal-dot"></span>
+          <span id="sleep-pill" style="display:none;font-size:10px;padding:2px 6px;border-radius:999px;background:var(--crimson);color:#fff;font-weight:600;"></span>
+        </button>
+
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-mode-toggle" class="liq-btn" title="Liquid Glass / Classic">
+            <span id="mode-dot" style="width:7px;height:7px;border-radius:50%;background:var(--ink);"></span>
+            <span id="mode-lbl">Liquid Glass</span>
+          </button>
+
+          <select id="region-sel" class="liq-btn" style="padding:0 10px;cursor:pointer;" title="Bölgə">
+            <option value="AZ">AZ</option>
+            <option value="TR">TR</option>
+            <option value="US">US</option>
+            <option value="GB">GB</option>
+            <option value="DE">DE</option>
+          </select>
+
+          <button id="btn-account-open" class="liq-btn orb" title="Maraq Profilim & Hesab">
+            <span id="top-acc-init" style="font-weight:700;font-size:12px;">Q</span>
+          </button>
+
+          <button id="btn-settings-open" class="liq-btn orb" title="Parametrlər & Dizayn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main id="main">
+      <!-- HOME -->
+      <section id="view-home" class="view active visible">
+        <!-- TOP ZERO-JITTER CATEGORY BAR -->
+        <div id="cat-scroll" class="lg-track-outer no-scrollbar">
+          <div id="cat-capsule" class="lg-capsule" aria-label="Kateqoriyalar">
+            <div id="cat-lens" class="lg-lens"><div class="lg-glint"></div></div>
+          </div>
+        </div>
+
+        <!-- PERSONALIZED TASTE BAR -->
+        <div id="taste-banner" class="taste-banner">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="color:var(--muted);font-weight:500;">Maraqların:</span>
+            <div id="taste-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+          <button id="taste-dismiss" style="color:var(--muted);font-size:12px;padding:2px 6px;">✕</button>
+        </div>
+
+        <!-- SEARCH STATUS STRIP -->
+        <div id="search-strip" class="taste-banner" style="display:none;">
+          <span id="search-strip-txt" style="color:var(--ink);">Axtarış nəticələri</span>
+          <button id="btn-clear-search" style="color:var(--ink);font-weight:600;font-size:12px;">Təmizlə</button>
+        </div>
+
+        <div id="home-grid" class="video-grid"></div>
+      </section>
+
+      <!-- SHORTS -->
+      <section id="view-shorts" class="view">
+        <div id="shorts-list" class="shorts-wrap no-scrollbar"></div>
+      </section>
+
+      <!-- SUBSCRIPTIONS -->
+      <section id="view-subs" class="view">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <h2 style="font-size:18px;font-weight:600;">Abunəliklər</h2>
+          <span id="subs-count" style="font-size:12px;color:var(--muted);">0 kanal</span>
+        </div>
+        <div id="subs-chips" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;" class="no-scrollbar"></div>
+        <div id="subs-grid" class="video-grid"></div>
+      </section>
+
+      <!-- LIBRARY -->
+      <section id="view-library" class="view">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:20px;">
+          <div class="group-card" style="padding:14px;">
+            <div style="font-size:11px;color:var(--muted);">Tarixçə</div>
+            <div id="stat-hist" style="font-size:20px;font-weight:700;margin-top:4px;">0</div>
+          </div>
+          <div class="group-card" style="padding:14px;">
+            <div style="font-size:11px;color:var(--muted);">Sonra İzlə</div>
+            <div id="stat-wl" style="font-size:20px;font-weight:700;margin-top:4px;">0</div>
+          </div>
+          <div class="group-card" style="padding:14px;">
+            <div style="font-size:11px;color:var(--muted);">Bəyənilənlər</div>
+            <div id="stat-like" style="font-size:20px;font-weight:700;margin-top:4px;">0</div>
+          </div>
+        </div>
+        <div class="sec-label">SONRA İZLƏ</div>
+        <div id="lib-wl-grid" class="video-grid" style="margin-bottom:24px;"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div class="sec-label" style="padding-bottom:0;">İZLƏMƏ TARİXÇƏSİ</div>
+          <button id="btn-clear-hist" style="font-size:12px;color:var(--ink);font-weight:600;">Təmizlə</button>
+        </div>
+        <div id="lib-hist-grid" class="video-grid"></div>
+      </section>
+    </main>
+
+    <!-- ============================================================
+         EXPANDING BOTTOM LIQUID GLASS DOCK + FULL-BAR LUPA MORPH
+         ============================================================ -->
+    <div id="dock-outer">
+      <div id="dock-suggestions"></div>
+
+      <div id="dock-row" class="dock-row">
+        <!-- Main 4-Tab Capsule (Collapses into AZRTUBE Logo Icon when Search Expands) -->
+        <nav id="dock-capsule" class="lg-capsule" aria-label="Əsas naviqasiya">
+          <div id="dock-lens" class="lg-lens"><div class="lg-glint"></div></div>
+
+          <button data-tab="home" class="dock-tab active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1z"/></svg>
+            <span>Əsas</span>
+          </button>
+
+          <button data-tab="shorts" class="dock-tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L5 13.5h7L11 22l8-11.5h-7z"/></svg>
+            <span>Shorts</span>
+          </button>
+
+          <button data-tab="subs" class="dock-tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M7 4.5h10"/></svg>
+            <span>Abunələr</span>
+          </button>
+
+          <button data-tab="library" class="dock-tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span>Kitabxana</span>
+          </button>
+
+          <!-- Shown smoothly when search bar expands -->
+          <button id="dock-logo-btn" title="Menyuya qayıt">
+            <span class="azr-logo-badge shape-squircle" style="width:40px;height:40px;">
+              <svg width="28" height="28" viewBox="0 0 1000 1000" fill="none">
+                <g stroke="currentColor" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" transform="translate(-16,-28)">
+                  <path d="M 116 755 L 526 304 L 668 498"/>
+                  <path d="M 696 544 L 883 793"/>
+                  <path d="M 122 376 Q 528 304 928 366"/>
+                  <path d="M 188 466 Q 556 396 960 444"/>
+                </g>
+              </svg>
+            </span>
+          </button>
+        </nav>
+
+        <!-- Lupa Pill -> Smoothly Expands to Occupy Entire Remaining Bar -->
+        <div id="dock-search-pill">
+          <button id="dock-search-trigger" title="Axtarış / Link Aç">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          </button>
+          <form id="dock-search-form">
+            <input id="dock-search-inp" type="text" autocomplete="off" placeholder="Axtar və ya video linki yapışdır..." />
+            <button type="button" id="dock-search-clear" style="display:none;width:28px;height:28px;border-radius:50%;background:var(--surface-2);font-size:12px;">✕</button>
+            <button type="submit" class="btn-primary" style="height:36px;padding:0 14px;font-size:12px;flex-shrink:0;">Axtar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAGGABLE 4-CORNER MINI-PLAYER -->
+    <div id="mini-player">
+      <div id="mini-handle" style="padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-2-solid);cursor:grab;">
+        <span id="mini-title" style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Video</span>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button id="mini-expand" title="Böyüt" style="width:22px;height:22px;border-radius:50%;background:var(--surface-2);font-size:11px;">⤢</button>
+          <button id="mini-close" title="Bağla" style="width:22px;height:22px;border-radius:50%;background:var(--surface-2);font-size:11px;">✕</button>
+        </div>
+      </div>
+      <div id="mini-slot" style="aspect-ratio:16/9;background:#000;"></div>
+    </div>
+
+    <!-- WATCH PLAYER MODAL -->
+    <div id="watch-modal">
+      <div id="watch-drag-bar" style="padding:calc(10px + var(--safe-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--surface-solid);">
+        <button id="btn-watch-mini" class="btn-soft" style="height:32px;padding:0 12px;">↓ Mini-Player</button>
+        <div style="width:36px;height:4px;border-radius:999px;background:rgba(150,150,160,0.35);"></div>
+        <button id="btn-watch-close" class="btn-soft" style="width:32px;height:32px;padding:0;">✕</button>
+      </div>
+
+      <div class="watch-scroll no-scrollbar">
+        <div id="watch-grid" class="watch-grid">
+          <div>
+            <div id="stage-wrap" class="stage-wrap">
+              <div id="main-slot" style="width:100%;height:100%;"></div>
+              <div id="audio-overlay" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.92);color:#fff;z-index:20;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+                <div style="font-size:14px;font-weight:600;">Yalnız Səs Rejimi</div>
+                <button id="btn-audio-exit" class="btn-soft" style="color:#fff;background:rgba(255,255,255,0.14);">Videonu Göstər</button>
+              </div>
+            </div>
+
+            <!-- 3-MODE WORKING PLAYER SWITCHER -->
+            <div class="engine-bar">
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                <button data-eng="direct" class="eng-btn active">AZR Direct</button>
+                <button data-eng="standard" class="eng-btn">Standart Pleyer</button>
+                <button data-eng="nocookie" class="eng-btn">NoCookie</button>
+              </div>
+              <span id="eng-status" style="font-size:11px;color:var(--muted);padding-right:6px;">Hazırlanır...</span>
+            </div>
+
+            <h1 id="w-title" style="font-size:17px;font-weight:700;line-height:1.35;margin-top:14px;">Video</h1>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div id="w-ch-av" class="v-av" style="width:40px;height:40px;">A</div>
+                <div>
+                  <div id="w-ch-name" style="font-size:13.5px;font-weight:600;">Kanal</div>
+                  <div id="w-meta" style="font-size:11.5px;color:var(--muted);">Baxış</div>
+                </div>
+                <button id="w-sub-btn" class="btn-primary" style="height:34px;padding:0 14px;font-size:12px;">Abunə ol</button>
+                <select id="w-bell-sel" class="btn-soft" style="display:none;height:34px;padding:0 10px;font-size:11.5px;">
+                  <option value="all">🔔 Hamısı</option>
+                  <option value="custom">🔔 Fərdi</option>
+                  <option value="mute">🔕 Səssiz</option>
+                </select>
+              </div>
+
+              <div style="display:flex;flex-direction:column;align-items:flex-end;">
+                <div style="display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px;">
+                  <button id="w-like-btn" class="btn-soft" style="border:none;background:transparent;height:30px;">👍 <span id="w-likes">0</span></button>
+                  <span style="width:1px;height:16px;background:var(--border);"></span>
+                  <button id="w-dislike-btn" class="btn-soft" style="border:none;background:transparent;height:30px;color:var(--muted);">👎 <span id="w-dislikes">0</span></button>
+                </div>
+                <div style="width:136px;height:3px;border-radius:999px;background:var(--border);margin-top:5px;overflow:hidden;">
+                  <div id="w-ratio" style="height:100%;width:96%;background:var(--ink);"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;overflow-x:auto;padding:14px 0 8px;" class="no-scrollbar">
+              <button id="w-btn-power" class="btn-primary" style="height:34px;padding:0 14px;font-size:12px;flex-shrink:0;">Güclü Alətlər</button>
+              <button id="w-btn-audio" class="btn-soft">Yalnız Səs</button>
+              <button id="w-btn-theatre" class="btn-soft">Teatr</button>
+              <button id="w-btn-queue" class="btn-soft">+ Növbə</button>
+              <button id="w-btn-wl" class="btn-soft">Sonra İzlə</button>
+              <button id="w-btn-share" class="btn-soft">Paylaş</button>
+            </div>
+
+            <!-- Bookmarks -->
+            <div class="group-card" style="padding:14px;margin-top:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:8px;">
+                <span>Vaxt Qeydləri</span>
+                <span id="bm-cnt" style="color:var(--muted);font-weight:400;">0 qeyd</span>
+              </div>
+              <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <input id="bm-t" class="inp" style="width:80px;height:34px;" placeholder="01:15" />
+                <input id="bm-n" class="inp" style="flex:1;height:34px;" placeholder="Qeyd yaz..." />
+                <button id="bm-add" class="btn-primary" style="height:34px;padding:0 14px;font-size:12px;">Saxla</button>
+              </div>
+              <div id="bm-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <!-- Real Comments -->
+            <div class="group-card" style="padding:16px;margin-top:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <h2 style="font-size:15px;font-weight:700;">Şərhlər</h2>
+                  <span id="cmt-count" style="font-size:12px;color:var(--muted);">0</span>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button id="cmt-sort-top" class="btn-soft active" style="height:28px;font-size:11px;padding:0 10px;">Ən yaxşı</button>
+                  <button id="cmt-sort-new" class="btn-soft" style="height:28px;font-size:11px;padding:0 10px;">Ən yeni</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;margin-bottom:12px;">
+                <input id="cmt-inp" class="inp" style="height:36px;" placeholder="Şərh yaz..." />
+                <button id="cmt-post-btn" class="btn-primary" style="height:36px;padding:0 14px;font-size:12px;">Göndər</button>
+              </div>
+              <div id="cmt-list"></div>
+            </div>
+          </div>
+
+          <div id="watch-side">
+            <div class="sec-label">SƏNİN ÜÇÜN NÖVBƏTİ</div>
+            <div id="upnext-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         SETTINGS MODAL (APPEARANCE, BG COLOR/PHOTO, HOLIDAYS, LOGO, ADMIN, APK)
+         ============================================================ -->
+    <div id="settings-modal" class="modal-wrap center-sm">
+      <div class="sheet-box" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:17px;font-weight:700;">Parametrlər</h3>
+          <button data-close class="btn-soft" style="width:30px;height:30px;padding:0;">✕</button>
+        </div>
+
+        <!-- 1. Liquid Glass / Classic -->
+        <div>
+          <div class="sec-label">GÖRÜNÜŞ REJİMİ</div>
+          <div class="group-card">
+            <div class="group-row">
+              <div>
+                <div class="row-title">Liquid Glass effekti</div>
+                <div class="row-desc">Söndürdükdə Classic (sade mat) rejim aktiv olur</div>
+              </div>
+              <button data-set="liquidGlass" class="ios-sw" role="switch" aria-checked="true"><span></span></button>
+            </div>
+            <button id="btn-replay-sp" class="group-row" style="width:100%;text-align:left;">
+              <span class="row-title">Açılış animasiyasını təkrar izlə</span>
+              <span style="color:var(--muted);">›</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Logo Icon Customizer (Shape + Background Color) -->
+        <div>
+          <div class="sec-label">LOQO İKONU FORMASI VƏ RƏNGİ</div>
+          <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div id="logo-preview-box" class="azr-logo-badge shape-squircle" style="width:60px;height:60px;">
+                <svg width="42" height="42" viewBox="0 0 1000 1000" fill="none">
+                  <g stroke="currentColor" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" transform="translate(-16,-28)">
+                    <path d="M 116 755 L 526 304 L 668 498"/>
+                    <path d="M 696 544 L 883 793"/>
+                    <path d="M 122 376 Q 528 304 928 366"/>
+                    <path d="M 188 466 Q 556 396 960 444"/>
+                  </g>
+                </svg>
+              </div>
+              <div>
+                <div class="row-title">AZRTUBE Loqo Önizləmə</div>
+                <div class="row-desc">Bütün tətbiqdə, alt paneldə və brauzer ikonunda dəyişir</div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;" id="logo-shape-row">
+              <button data-shape="squircle" class="btn-soft active" style="height:30px;font-size:11.5px;">Squircle</button>
+              <button data-shape="circle" class="btn-soft" style="height:30px;font-size:11.5px;">Dairə</button>
+              <button data-shape="square" class="btn-soft" style="height:30px;font-size:11.5px;">Kvadrat</button>
+              <button data-shape="hexagon" class="btn-soft" style="height:30px;font-size:11.5px;">Altıbucaqlı</button>
+              <button data-shape="teardrop" class="btn-soft" style="height:30px;font-size:11.5px;">Damcı</button>
+            </div>
+
+            <div class="swatch-grid" id="logo-color-swatches"></div>
+          </div>
+        </div>
+
+        <!-- 3. Background Color & Custom Wallpaper -->
+        <div>
+          <div class="sec-label">ARXA FON RƏNGİ VƏ ÖZ ŞƏKLİN</div>
+          <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:12px;">
+            <div class="swatch-grid" id="bg-color-swatches"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
+              <button id="btn-bg-upload" class="btn-soft" style="flex:1;">Öz Arxa Fon Şəkli Seç</button>
+              <button id="btn-bg-clear" class="btn-soft" style="color:var(--crimson);">Şəkli Sil</button>
+              <input id="bg-file-inp" type="file" accept="image/*" style="display:none;" />
+            </div>
+            <div id="bg-sliders" style="display:none;flex-direction:column;gap:8px;">
+              <label style="font-size:11.5px;color:var(--muted);">Tündləşdirmə: <span id="bg-dim-val">45%</span>
+                <input id="bg-dim-rng" type="range" min="0" max="85" value="45" style="width:100%;accent-color:var(--ink);" />
+              </label>
+              <label style="font-size:11.5px;color:var(--muted);">Bulanıqlıq: <span id="bg-blur-val">6px</span>
+                <input id="bg-blur-rng" type="range" min="0" max="24" value="6" style="width:100%;accent-color:var(--ink);" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. World Holiday Decorations -->
+        <div>
+          <div class="sec-label">DÜNYA BAYRAMLARI BƏZƏYİ</div>
+          <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+            <select id="holiday-sel" class="inp">
+              <option value="none">Yoxdur (Təmiz)</option>
+              <option value="auto">Avtomatik (Tarixə görə)</option>
+              <option value="novruz">Novruz Bayramı</option>
+              <option value="newyear">Yeni İl & Milad</option>
+              <option value="ramazan">Ramazan & Qurban</option>
+              <option value="azerbaijan">Azərbaycan Bayraq / Zəfər Günü</option>
+              <option value="halloween">Halloween</option>
+              <option value="valentine">Sevgililər Günü</option>
+              <option value="lunar">Çin Yeni İli (Lunar)</option>
+              <option value="diwali">Diwali (İşıqlar Festivalı)</option>
+              <option value="sakura">Sakura (Bahar Festivalı)</option>
+              <option value="stpatrick">Müqəddəs Patrik Günü</option>
+              <option value="holi">Holi (Rənglər Festivalı)</option>
+              <option value="easter">Pasxa</option>
+              <option value="fireworks">Atəşfəşanlıq (Bayram Gecəsi)</option>
+            </select>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="row-desc">Bəzək intensivliyi</span>
+              <select id="holiday-int" class="btn-soft" style="height:30px;padding:0 10px;font-size:11.5px;">
+                <option value="soft">Zərif</option>
+                <option value="normal" selected>Normal</option>
+                <option value="rich">Bol</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Premium, Creator Admin & GitHub APK -->
+        <div>
+          <div class="sec-label">PREMİUM, YARADICI PANELİ VƏ GITHUB APK</div>
+          <div class="group-card">
+            <div class="group-row">
+              <div><div class="row-title">SponsorBlock Avto-Keçid</div><div class="row-desc">Sponsor hissələri avtomatik atlanır</div></div>
+              <button data-set="sponsorblock" class="ios-sw" role="switch" aria-checked="true"><span></span></button>
+            </div>
+            <div class="group-row">
+              <div><div class="row-title">Return YouTube Dislike</div><div class="row-desc">Real bəyənməmə nisbəti</div></div>
+              <button data-set="returnDislike" class="ios-sw" role="switch" aria-checked="true"><span></span></button>
+            </div>
+            <button id="btn-open-admin" class="group-row" style="width:100%;text-align:left;">
+              <div><div class="row-title">Yaradıcı Paneli (Admin)</div><div class="row-desc">Banları aç, müraciətlərə bax, söz əlavə et</div></div>
+              <span style="color:var(--muted);">›</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12px;font-weight:600;">GitHub Releases APK Yoxlayıcı</div>
+          <input id="gh-repo-inp" class="inp" placeholder="istifadeci/AZRTUBE" />
+          <button id="btn-gh-check" class="btn-primary">Son APK-nı yoxla</button>
+          <div id="gh-res" style="font-size:12px;color:var(--muted);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCOUNT & ALGORITHM MODAL -->
+    <div id="account-modal" class="modal-wrap center-sm">
+      <div class="sheet-box" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:16px;font-weight:600;">Maraq Profilim & Hesab</h3>
+          <button data-close class="btn-soft" style="width:30px;height:30px;padding:0;">✕</button>
+        </div>
+        <div class="group-card" style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div id="acc-av" class="v-av" style="width:42px;height:42px;">Q</div>
+            <div>
+              <div id="acc-nm" style="font-size:14px;font-weight:600;">Qonaq Rejimi</div>
+              <div id="acc-em" style="font-size:11.5px;color:var(--muted);">Gmailsiz · Fərdi tövsiyə alqoritmi</div>
+            </div>
+          </div>
+          <button id="acc-guest-btn" class="btn-soft" style="display:none;">Qonaq</button>
+        </div>
+        <div class="group-card" style="padding:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:8px;">
+            <span>Maraq Profilim</span>
+            <span id="algo-cnt" style="color:var(--muted);font-weight:400;">0 video</span>
+          </div>
+          <div id="algo-bars" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <button id="btn-reset-algo" class="btn-soft" style="width:100%;margin-top:10px;color:var(--crimson);">Alqoritmi sıfırla</button>
+        </div>
+        <div id="acc-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12.5px;font-weight:600;">Yeni Profil / Google Hesabı</div>
+          <input id="acc-in-n" class="inp" placeholder="Adınız" />
+          <input id="acc-in-e" class="inp" type="email" placeholder="adiniz@gmail.com" />
+          <button id="acc-add-btn" class="btn-primary">Profili Əlavə Et</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button id="btn-exp" class="btn-soft" style="height:38px;">Yedəklə (JSON)</button>
+          <button id="btn-imp" class="btn-soft" style="height:38px;">Bərpa Et</button>
+          <input id="imp-file" type="file" accept="application/json" style="display:none;" />
+        </div>
+      </div>
+    </div>
+
+    <!-- POWER TOOLS MODAL -->
+    <div id="power-modal" class="modal-wrap center-sm">
+      <div class="sheet-box" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:16px;font-weight:600;">Güclü Alətlər</h3>
+          <button data-close class="btn-soft" style="width:30px;height:30px;padding:0;">✕</button>
+        </div>
+        <div class="group-card" style="padding:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;">
+            <span style="font-weight:600;">Sürət (0.25x – 4.0x)</span>
+            <span id="pw-spd-val" style="font-weight:700;">1.00x</span>
+          </div>
+          <input id="pw-spd" type="range" min="0.25" max="4" step="0.05" value="1" style="width:100%;accent-color:var(--ink);" />
+        </div>
+        <div class="group-card" style="padding:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;">
+            <span style="font-weight:600;">Səs Gücləndirici (AZR Direct)</span>
+            <span id="pw-boost-val" style="font-weight:700;">100%</span>
+          </div>
+          <input id="pw-boost" type="range" min="100" max="200" step="5" value="100" style="width:100%;accent-color:var(--ink);" />
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px;">
+            <button data-eq="Normal" class="btn-soft eq-c" style="height:28px;font-size:11px;padding:0;">Normal</button>
+            <button data-eq="Bass" class="btn-soft eq-c" style="height:28px;font-size:11px;padding:0;">Bass</button>
+            <button data-eq="Vokal" class="btn-soft eq-c" style="height:28px;font-size:11px;padding:0;">Vokal</button>
+            <button data-eq="Kino" class="btn-soft eq-c" style="height:28px;font-size:11px;padding:0;">Kino</button>
+            <button data-eq="Gecə" class="btn-soft eq-c" style="height:28px;font-size:11px;padding:0;">Gecə</button>
+          </div>
+        </div>
+        <div class="group-card" style="padding:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;">
+            <span style="font-weight:600;">A–B Təkrar (Loop)</span>
+            <span id="ab-st" style="color:var(--muted);">Deaktiv</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;">
+            <input id="ab-a" class="inp" style="height:34px;" placeholder="0:10" />
+            <input id="ab-b" class="inp" style="height:34px;" placeholder="0:35" />
+            <button id="ab-go" class="btn-primary" style="height:34px;padding:0 12px;font-size:12px;">Başlat</button>
+          </div>
+        </div>
+        <div class="group-card" style="padding:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;">
+            <span style="font-weight:600;">Yuxu Taymeri</span>
+            <span id="sleep-st" style="color:var(--muted);">Sönülü</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">
+            <button data-sl="0" class="btn-soft sl-c" style="height:28px;font-size:11px;padding:0;">Söndür</button>
+            <button data-sl="10" class="btn-soft sl-c" style="height:28px;font-size:11px;padding:0;">10d</button>
+            <button data-sl="15" class="btn-soft sl-c" style="height:28px;font-size:11px;padding:0;">15d</button>
+            <button data-sl="30" class="btn-soft sl-c" style="height:28px;font-size:11px;padding:0;">30d</button>
+            <button data-sl="60" class="btn-soft sl-c" style="height:28px;font-size:11px;padding:0;">60d</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREATOR ADMIN PANEL MODAL -->
+    <div id="admin-modal" class="modal-wrap center-sm" style="z-index:9200;">
+      <div class="sheet-box" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:16px;font-weight:700;">Yaradıcı Paneli (Admin)</h3>
+          <button data-close class="btn-soft" style="width:30px;height:30px;padding:0;">✕</button>
+        </div>
+
+        <!-- PIN Lock View -->
+        <div id="admin-lock-view" style="display:flex;flex-direction:column;gap:10px;">
+          <p style="font-size:12.5px;color:var(--muted);">Yaradıcı panelinə daxil olmaq üçün PIN kodu yazın.</p>
+          <input id="admin-pin-inp" type="password" class="inp" placeholder="PIN kod..." />
+          <div style="font-size:11px;color:var(--muted);">Defolt PIN: <b>2026</b> — paneldən dəyişə bilərsiniz.</div>
+          <button id="btn-admin-unlock" class="btn-primary">Daxil ol</button>
+        </div>
+
+        <!-- Unlocked Admin Dashboard -->
+        <div id="admin-body-view" style="display:none;flex-direction:column;gap:14px;">
+          <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+              <span>Cari Strike səviyyəsi:</span>
+              <b id="adm-strike-lbl">0 / 7</b>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button id="adm-unban" class="btn-primary" style="background:var(--green);color:#000;">Banı Aç (Unban)</button>
+              <button id="adm-reset" class="btn-soft">Strike Sıfırla (0)</button>
+            </div>
+            <button id="adm-test-ban" class="btn-soft" style="width:100%;color:var(--crimson);">Test Ban (Növbəti Mərhələ)</button>
+          </div>
+
+          <div>
+            <div class="sec-label">GƏLƏN MÜRACİƏTLƏR (RƏYLƏR)</div>
+            <div id="adm-appeals-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:12.5px;font-weight:600;">Qadağan Olunmuş Söz Əlavə Et</div>
+            <div style="display:flex;gap:8px;">
+              <input id="adm-word-inp" class="inp" style="height:34px;" placeholder="Yeni söz..." />
+              <button id="adm-word-add" class="btn-primary" style="height:34px;padding:0 14px;font-size:12px;">Əlavə et</button>
+            </div>
+            <div id="adm-custom-words" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+
+          <div class="group-card" style="padding:14px;display:flex;gap:8px;">
+            <input id="adm-new-pin" class="inp" style="height:34px;" placeholder="Yeni PIN kod" />
+            <button id="adm-save-pin" class="btn-soft" style="height:34px;">PIN Dəyiş</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTEXT MENU -->
+    <div id="ctx-bg"></div>
+    <div id="ctx-menu">
+      <button id="ctx-q" class="ctx-btn">Növbəyə əlavə et</button>
+      <button id="ctx-wl" class="ctx-btn">Sonra izlə</button>
+      <button id="ctx-copy" class="ctx-btn">Linki kopyala</button>
+      <button id="ctx-not-int" class="ctx-btn" style="color:var(--crimson);">Maraqlandırmır</button>
+      <button id="ctx-block-ch" class="ctx-btn" style="color:var(--crimson);">Bu kanalı tövsiyə etmə</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ROBLOX-STYLE PROGRESSIVE BAN / WARNING OVERLAY
+       ============================================================ -->
+  <div id="ban-overlay">
+    <div class="ban-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <h2 id="ban-heading" style="font-size:20px;font-weight:700;">Hesabınız Məhdudlaşdırılıb</h2>
+        <span id="ban-strike-badge" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(225,29,72,0.22);color:#FF4569;">1 / 7</span>
+      </div>
+
+      <p id="ban-subtitle" style="font-size:13px;color:#A1A1AA;line-height:1.5;margin-bottom:14px;">
+        AZRTUBE təhlükəsizlik qaydalarına zidd axtarış aşkarlandı.
+      </p>
+
+      <div class="ban-box" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+        <div><span style="color:#8E8E93;">Səbəb:</span> <b>Uyğunsuz məzmun axtarışı</b></div>
+        <div><span style="color:#8E8E93;">Axtarılan ifadə:</span> <b id="ban-term" style="color:#FF4569;">—</b></div>
+        <div><span style="color:#8E8E93;">Müddət:</span> <b id="ban-duration">—</b></div>
+        <div id="ban-countdown-row" style="display:none;"><span style="color:#8E8E93;">Qalan vaxt:</span> <b id="ban-countdown" style="font-variant-numeric:tabular-nums;color:#FFFFFF;">00:00:00:00</b></div>
+      </div>
+
+      <!-- Strike 1: Warning Reactivation -->
+      <div id="ban-warn-box" style="display:none;flex-direction:column;gap:12px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+          <input id="ban-agree-chk" type="checkbox" style="width:16px;height:16px;accent-color:#FFFFFF;" />
+          <span>Qaydaları oxudum və qəbul edirəm</span>
+        </label>
+        <button id="btn-ban-reactivate" class="btn-primary" style="width:100%;height:42px;background:#FFFFFF;color:#000000;opacity:0.45;" disabled>
+          Hesabı Yenidən Aktivləşdir
+        </button>
+      </div>
+
+      <!-- Strike 2-7+: Appeal to Site Creator -->
+      <div id="ban-appeal-box" style="display:none;flex-direction:column;gap:10px;">
+        <div style="font-size:12.5px;font-weight:600;">Saytı Yaradana Müraciət (Rəy Bildir)</div>
+        <textarea id="ban-appeal-txt" rows="3" class="inp" style="background:rgba(0,0,0,0.5);color:#fff;border-color:rgba(255,255,255,0.16);" placeholder="Banın açılması üçün səbəbinizi yaradıcıya yazın..."></textarea>
+        <button id="btn-ban-appeal-send" class="btn-primary" style="width:100%;height:40px;background:#FFFFFF;color:#000000;">Yaradıcıya Göndər</button>
+        <div id="ban-appeal-status" style="font-size:12px;color:var(--green);display:none;">Müraciətiniz sayt yaradıcısına göndərildi.</div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.10);display:flex;justify-content:center;">
+        <button id="btn-ban-admin" style="font-size:11.5px;color:#8E8E93;text-decoration:underline;">Yaradıcı Girişi (Admin)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       AZRTUBE APPLICATION SCRIPT
+       ============================================================ -->
+  <script>
+    (function () {
+      'use strict';
+
+      function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      const FALLBACK_THUMB = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#0D0D11"/><g transform="translate(270,130) scale(0.1)" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M 116 755 L 526 304 L 668 498"/><path d="M 696 544 L 883 793"/><path d="M 122 376 Q 528 304 928 366"/><path d="M 188 466 Q 556 396 960 444"/></g></svg>'
+      );
+
+      // --- 1. MIRRORS & RICH 32-VIDEO VERIFIED EMBEDDABLE CATALOG ---
+      const PIPED_MIRRORS = [
+        'https://pipedapi.kavin.rocks',
+        'https://pipedapi.adminforge.de',
+        'https://pipedapi.in.projectsegfau.lt',
+        'https://api.piped.yt'
+      ];
+      const INVIDIOUS_MIRRORS = [
+        'https://inv.nadeko.net',
+        'https://vid.puffyan.us',
+        'https://yewtu.be'
+      ];
+
+      const CATEGORIES = [
+        'Sənin üçün', 'Trend', 'Musiqi', 'Oyun', 'Texnologiya',
+        'Elm', 'Avtomobil', 'İdman', 'Kino', 'Dizayn'
+      ];
+
+      const CATALOG = [
+        { id: '0e3GPea1Tyg', title: 'Yeni Nəsil OLED Smartfonlar və Ekran Texnologiyası', channel: 'MKBHD', cat: 'Texnologiya', tags: ['smartfon', 'oled', 'texnologiya'], views: '4.2M baxış', age: '2 ay əvvəl', duration: '14:22', likes: 240000, dislikes: 3100 },
+        { id: 'NtfbWkxJTHw', title: 'Süni İntellekt Modelləri və Çiplər 100 Saniyədə', channel: 'Fireship', cat: 'Texnologiya', tags: ['ai', 'kod', 'texnologiya'], views: '2.9M baxış', age: '1 ay əvvəl', duration: '03:45', likes: 185000, dislikes: 1800 },
+        { id: 'v74_mf2MW0A', title: 'Ultra Səssiz İş Stansiyası və GPU Testləri', channel: 'Linus Tech Tips', cat: 'Texnologiya', tags: ['pc', 'gpu', 'hardware'], views: '3.6M baxış', age: '3 həftə əvvəl', duration: '18:05', likes: 162000, dislikes: 2900 },
+        { id: 'aircAruvnKk', title: 'Neyron Şəbəkələri və Süni İntellekt Necə İşləyir?', channel: '3Blue1Brown', cat: 'Elm', tags: ['ai', 'riyaziyyat', 'elm'], views: '6.8M baxış', age: '4 ay əvvəl', duration: '19:13', likes: 410000, dislikes: 3200 },
+        { id: '21X5lGlDOfg', title: 'NASA Canlı — Beynəlxalq Kosmik Stansiyadan 4K Yer', channel: 'NASA', cat: 'Elm', tags: ['kosmos', 'nasa', 'canlı'], views: '16K canlı', age: 'Canlı', duration: 'CANLI', isLive: true, likes: 510000, dislikes: 6400 },
+        { id: 'pTn6Ewhb27k', title: 'İşıq Sürəti və Kvant Fizikası Təcrübələri', channel: 'Veritasium', cat: 'Elm', tags: ['fizika', 'kvant', 'elm'], views: '9.4M baxış', age: '5 ay əvvəl', duration: '21:11', likes: 490000, dislikes: 5100 },
+        { id: 'QsBT5EQt348', title: 'Kainatın Ən Böyük Strukturları və Qara Dəliklər', channel: 'Kurzgesagt', cat: 'Elm', tags: ['kosmos', 'elm', 'animasiya'], views: '7.1M baxış', age: '3 ay əvvəl', duration: '11:42', likes: 390000, dislikes: 3800 },
+        { id: 'xoxhDk-hwuo', title: 'Ağıllı Mühəndislik: Avtonom Robot Sistemləri', channel: 'Mark Rober', cat: 'Texnologiya', tags: ['robot', 'mühəndislik'], views: '14M baxış', age: '2 ay əvvəl', duration: '16:40', likes: 820000, dislikes: 8900 },
+        { id: 'jfKfPfyJRdk', title: 'lofi hip hop radio — fokus və oxuma ritmləri', channel: 'Lofi Girl', cat: 'Musiqi', tags: ['lofi', 'fokus', 'musiqi'], views: '42K canlı', age: 'Canlı', duration: 'CANLI', isLive: true, likes: 890000, dislikes: 7200 },
+        { id: '4xDzrJKXOOY', title: 'synthwave radio — gecə kodlaşdırma musiqisi', channel: 'Lofi Girl', cat: 'Musiqi', tags: ['synthwave', 'gecə', 'musiqi'], views: '18K canlı', age: 'Canlı', duration: 'CANLI', isLive: true, likes: 420000, dislikes: 2900 },
+        { id: '5qap5aO4i9A', title: 'Minimalist Ambient Piano — Dərin Fokus Sessiyası', channel: 'Ambient Works', cat: 'Musiqi', tags: ['piano', 'ambient', 'musiqi'], views: '2.7M baxış', age: '1 ay əvvəl', duration: '1:02:14', likes: 132000, dislikes: 1100 },
+        { id: '2u6HTG8LuXQ', title: 'Yeni Nəsil Oyun Mexanikaları və Səviyyə Dizaynı', channel: "Game Maker's Toolkit", cat: 'Oyun', tags: ['oyun', 'dizayn'], views: '2.1M baxış', age: '2 ay əvvəl', duration: '15:30', likes: 135000, dislikes: 1400 },
+        { id: 'bTqVqk7FSmY', title: 'Real-Time Ray Tracing və 4K 60fps Oyun Qrafikası', channel: 'Digital Foundry', cat: 'Oyun', tags: ['4k', 'fps', 'oyun'], views: '1.9M baxış', age: '1 ay əvvəl', duration: '12:18', likes: 88000, dislikes: 1100 },
+        { id: 'OCSbzArwB10', title: 'Sürətli Şahmat Strategiyası və Qrossmeyster Analizi', channel: 'GothamChess', cat: 'Oyun', tags: ['şahmat', 'strategiya', 'oyun'], views: '3.1M baxış', age: '2 həftə əvvəl', duration: '15:20', likes: 175000, dislikes: 2100 },
+        { id: 'LXb3EKWsInQ', title: '4K 60fps HDR Təbiət və OLED Ekran Testi', channel: 'Jacob + Katie Schwarz', cat: 'Kino', tags: ['4k', 'hdr', 'oled', 'kino'], views: '12M baxış', age: '4 ay əvvəl', duration: '05:13', likes: 620000, dislikes: 7400 },
+        { id: 'eRsGyueVLvQ', title: 'Açıq Mənbə 3D Animasiya və Blender Qrafikası', channel: 'Blender Foundation', cat: 'Kino', tags: ['3d', 'blender', 'kino'], views: '3.4M baxış', age: '4 ay əvvəl', duration: '14:48', likes: 145000, dislikes: 1900 },
+        { id: 'R6MlUcmOul8', title: '4K Sci-Fi Qısa Film — Gələcəyin Şəhərləri', channel: 'Blender Studio', cat: 'Kino', tags: ['kino', 'scifi', '4k'], views: '2.3M baxış', age: '2 ay əvvəl', duration: '12:14', likes: 110000, dislikes: 1500 },
+        { id: 'kJQP7kiw5Fk', title: 'Yeni Nəsil Elektrik Hiperkar Mühərrikləri Necə İşləyir?', channel: 'Donut', cat: 'Avtomobil', tags: ['avto', 'elektrik', 'sürət'], views: '3.8M baxış', age: '3 həftə əvvəl', duration: '14:08', likes: 190000, dislikes: 2800 },
+        { id: 'Bey4XXJAqS8', title: 'Gecə Şəhər Sürüşü 4K HDR — Kinomatoqrafiya', channel: 'Ultra HD Studio', cat: 'Avtomobil', tags: ['gecə', 'avto', '4k'], views: '4.5M baxış', age: '2 ay əvvəl', duration: '08:20', likes: 210000, dislikes: 3100 },
+        { id: 'IODxDxX7oi4', title: 'Bədən Çəkisi ilə Güc Məşqi — Elmi Yanaşma', channel: 'Athlean-X', cat: 'İdman', tags: ['idman', 'fitnes'], views: '4.9M baxış', age: '3 ay əvvəl', duration: '09:42', likes: 260000, dislikes: 3200 },
+        { id: 'M7lc1UVf-VE', title: 'Minimalist UI/UX Dizayn və Maye Animasiya Prinsipləri', channel: 'Dave2D', cat: 'Dizayn', tags: ['dizayn', 'ui', 'animasiya'], views: '1.8M baxış', age: '3 həftə əvvəl', duration: '11:18', likes: 98000, dislikes: 1100 },
+        { id: '8mAITcNt710', title: 'Kompüter Elmləri və Müasir Sistem Arxitekturası', channel: 'Harvard CS50', cat: 'Texnologiya', tags: ['cs50', 'kod', 'sistem'], views: '5.2M baxış', age: '5 ay əvvəl', duration: '1:45:00', likes: 290000, dislikes: 2400 },
+        { id: 'r-X9coYTOV4', title: 'Müasir ARM və RISC-V Prosessorları Necə İşləyir?', channel: 'Computerphile', cat: 'Texnologiya', tags: ['cpu', 'arm', 'kod'], views: '1.6M baxış', age: '1 ay əvvəl', duration: '14:10', likes: 94000, dislikes: 900 },
+        { id: 'W6NZfCO5SIk', title: 'Modern JavaScript və Veb Performans Optimizasiyası', channel: 'Programming with Mosh', cat: 'Texnologiya', tags: ['javascript', 'web', 'kod'], views: '4.4M baxış', age: '3 ay əvvəl', duration: '36:17', likes: 215000, dislikes: 2700 },
+        { id: 'aqz-KE-bpKQ', title: 'Big Buck Bunny 4K 60fps — Açıq Mənbə Animasiya', channel: 'Blender', cat: 'Kino', tags: ['animasiya', '4k', 'kino'], views: '15M baxış', age: '6 ay əvvəl', duration: '10:34', likes: 430000, dislikes: 5200 },
+        { id: 'YE7VzlLtp-4', title: 'Sintel — 4K Fantastik Qısa Film', channel: 'Blender Foundation', cat: 'Kino', tags: ['film', 'kino', 'fantastika'], views: '8.2M baxış', age: '5 ay əvvəl', duration: '14:48', likes: 310000, dislikes: 3400 },
+        { id: 'EngW7tLk6R8', title: 'Təbiət Səsləri və Yağış — 4K Rahatladıcı Video', channel: 'Nature 4K', cat: 'Trend', tags: ['təbiət', '4k', 'yağış'], views: '5.1M baxış', age: '2 ay əvvəl', duration: '15:00', likes: 210000, dislikes: 2100 },
+        { id: 'tgbNymZ7vqY', title: 'Ritm və Akustik Musiqi Sessiyası — Canlı Studiya', channel: 'Acoustic Live', cat: 'Musiqi', tags: ['musiqi', 'canlı', 'akustik'], views: '6.4M baxış', age: '3 ay əvvəl', duration: '04:46', likes: 320000, dislikes: 3600 },
+        { id: 'ScMzIvxBSi4', title: 'Müasir Veb Dizayn və Tipografiya Sirləri', channel: 'Design Course', cat: 'Dizayn', tags: ['dizayn', 'tipografiya', 'ui'], views: '1.4M baxış', age: '1 ay əvvəl', duration: '12:40', likes: 74000, dislikes: 820 },
+        { id: 'ysz5S6PUM-U', title: 'Sürətli Sprint və Atletika Texnikaları', channel: 'Pro Athletics', cat: 'İdman', tags: ['idman', 'qaçış', 'sprint'], views: '2.2M baxış', age: '2 ay əvvəl', duration: '08:15', likes: 112000, dislikes: 1400 },
+        { id: 'jNQXAC9IVRw', title: 'Dünya Şəhərləri: Bakıdan Tokyoya 4K Səyahət', channel: 'Travel 4K', cat: 'Trend', tags: ['bakı', 'səyahət', '4k', 'trend'], views: '3.9M baxış', age: '1 ay əvvəl', duration: '11:25', likes: 195000, dislikes: 1900 },
+        { id: 'hY7m5jjJ9mM', title: 'Ən Maraqlı Ev Heyvanları və Komik Anlar', channel: 'Daily Trend', cat: 'Trend', tags: ['trend', 'komik', 'heyvanlar'], views: '7.5M baxış', age: '3 həftə əvvəl', duration: '10:12', likes: 340000, dislikes: 4200 }
+      ];
+
+      const SHORTS_DATA = [
+        { id: 'NtfbWkxJTHw', title: 'AI Çiplər 60 saniyədə · #azrtube', channel: 'Fireship', cat: 'Texnologiya' },
+        { id: 'LXb3EKWsInQ', title: '4K OLED HDR Test · #oled', channel: 'Jacob + Katie Schwarz', cat: 'Kino' },
+        { id: 'bTqVqk7FSmY', title: 'Ray Tracing 60fps · #oyun', channel: 'Digital Foundry', cat: 'Oyun' },
+        { id: 'Bey4XXJAqS8', title: 'Gecə Şəhər Sürüşü · #avto', channel: 'Ultra HD Studio', cat: 'Avtomobil' }
+      ];
+
+      // --- 2. PERSISTENT STATE ---
+      const STORE_KEY = 'azrtube_v9_complete';
+      function emptyProfile() {
+        return {
+          watchLog: [],
+          liked: [],
+          disliked: [],
+          subscribed: ['MKBHD', 'Fireship', 'Lofi Girl'],
+          subBells: {},
+          watchLater: ['0e3GPea1Tyg', 'NtfbWkxJTHw'],
+          searches: [],
+          notInterested: [],
+          blockedChannels: [],
+          queue: [],
+          bookmarks: {},
+          localComments: {},
+          likedComments: [],
+          liveFeed: []
+        };
+      }
+      const defaultState = {
+        settings: {
+          liquidGlass: true,
+          sponsorblock: true,
+          returnDislike: true,
+          region: 'AZ',
+          bgColor: '#000000',
+          bgPhoto: '',
+          bgDim: 45,
+          bgBlur: 6,
+          holiday: 'none',
+          holidayInt: 'normal',
+          logoShape: 'squircle',
+          logoBg: '#000000'
+        },
+        moderation: {
+          strikes: 0,
+          banUntil: 0, // timestamp ms, -1 for permanent
+          warningPending: false,
+          lastQuery: '',
+          appeals: [],
+          adminPin: '2026',
+          customWords: []
+        },
+        accounts: [],
+        activeProfileId: 'guest',
+        profiles: { guest: emptyProfile() },
+        githubRepo: 'USERNAME/AZRTUBE'
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const p = JSON.parse(raw);
+          const m = {
+            ...structuredClone(defaultState),
+            ...p,
+            settings: { ...defaultState.settings, ...(p.settings || {}) },
+            moderation: { ...defaultState.moderation, ...(p.moderation || {}) }
+          };
+          if (!m.profiles || !m.profiles.guest) m.profiles = { guest: emptyProfile() };
+          if (!m.profiles[m.activeProfileId]) m.activeProfileId = 'guest';
+          return m;
+        } catch (_) {
+          return structuredClone(defaultState);
+        }
+      }
+      let state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+      function getProfile() {
+        if (!state.profiles[state.activeProfileId]) state.profiles[state.activeProfileId] = emptyProfile();
+        return state.profiles[state.activeProfileId];
+      }
+
+      // Runtime variables
+      let activeCategory = 'Sənin üçün';
+      let currentTab = 'home';
+      let currentVideo = null;
+      let currentEngine = 'direct';
+      let activePlayerBox = null;
+      let activeVideoEl = null;
+      let activeAudioEl = null;
+      let activeIframeEl = null;
+      let isAudioOnly = false;
+      let isTheatre = false;
+      let watchTickTimer = null;
+      let abTimer = null;
+      let sleepTimer = null;
+      let banCountdownTimer = null;
+      let ctxVideo = null;
+      let sponsorSegments = [];
+      let skippedSegKeys = new Set();
+      let tasteDismissed = false;
+      let apiComments = [];
+      let commentSort = 'top';
+      let audioCtx = null, gainNode = null, bassFilter = null, trebleFilter = null;
+
+      // --- 3. UTILITIES ---
+      const toastEl = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastAct = document.getElementById('toast-act');
+      let toastTimer = null;
+      function showToast(msg, actText = '', onAct = null) {
+        toastMsg.textContent = msg;
+        if (actText && onAct) {
+          toastAct.textContent = actText;
+          toastAct.style.display = 'inline';
+          toastAct.onclick = () => { toastEl.classList.remove('show'); onAct(); };
+        } else {
+          toastAct.style.display = 'none';
+          toastAct.onclick = null;
+        }
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), actText ? 4200 : 2200);
+      }
+
+      function copyText(txt) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Kopyalandı');
+        } catch (_) {}
+      }
+
+      function fmtNum(n) {
+        if (!n) return '0';
+        if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+        if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+        return String(n);
+      }
+      function fmtSec(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60), r = s % 60;
+        return `${m}:${String(r).padStart(2, '0')}`;
+      }
+      function parseSec(str) {
+        const p = String(str || '').trim().split(':').map(x => parseInt(x, 10) || 0);
+        return p.length === 2 ? p[0] * 60 + p[1] : (p[0] || 0);
+      }
+      function getLuminance(hex) {
+        const h = (hex || '#000000').replace('#', '');
+        const r = parseInt(h.slice(0, 2), 16) || 0;
+        const g = parseInt(h.slice(2, 4), 16) || 0;
+        const b = parseInt(h.slice(4, 6), 16) || 0;
+        return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      }
+      async function fetchTimeout(url, ms = 4000) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), ms);
+        try { const r = await fetch(url, { signal: ctrl.signal }); clearTimeout(t); return r; }
+        catch (e) { clearTimeout(t); throw e; }
+      }
+
+      // --- 4. LOGO ICON CUSTOMIZER + DYNAMIC FAVICON / APPLE-TOUCH-ICON ---
+      const LOGO_COLORS = ['#000000', '#E11D48', '#2563EB', '#10B981', '#7C3AED', '#D97706', '#EC4899', '#FFFFFF'];
+      const BG_COLORS = ['#000000', '#0D0E14', '#060D1F', '#051610', '#12081F', '#1A070D', '#16100A', '#F2F4F8'];
+
+      function updateFaviconAndAppleIcon(shape, bgHex, fgHex) {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 180; c.height = 180;
+          const ctx = c.getContext('2d');
+          ctx.clearRect(0, 0, 180, 180);
+          ctx.save();
+          ctx.beginPath();
+          if (shape === 'circle') {
+            ctx.arc(90, 90, 86, 0, Math.PI * 2);
+          } else if (shape === 'hexagon') {
+            ctx.moveTo(90, 4); ctx.lineTo(170, 47); ctx.lineTo(170, 133);
+            ctx.lineTo(90, 176); ctx.lineTo(10, 133); ctx.lineTo(10, 47); ctx.closePath();
+          } else {
+            const rad = shape === 'square' ? 18 : 48;
+            ctx.roundRect ? ctx.roundRect(4, 4, 172, 172, rad) : ctx.rect(4, 4, 172, 172);
+          }
+          ctx.fillStyle = bgHex;
+          ctx.fill();
+          ctx.clip();
+
+          ctx.translate(22, 22);
+          ctx.scale(0.136, 0.136);
+          ctx.translate(-16, -28);
+          ctx.strokeStyle = fgHex;
+          ctx.lineWidth = 42;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(116, 755); ctx.lineTo(526, 304); ctx.lineTo(668, 498); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(696, 544); ctx.lineTo(883, 793); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(122, 376); ctx.quadraticCurveTo(528, 304, 928, 366); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(188, 466); ctx.quadraticCurveTo(556, 396, 960, 444); ctx.stroke();
+          ctx.restore();
+
+          const png = c.toDataURL('image/png');
+          document.querySelectorAll('link[data-azr-icon]').forEach(el => el.remove());
+          ['icon', 'apple-touch-icon'].forEach(rel => {
+            const l = document.createElement('link');
+            l.rel = rel; l.href = png; l.dataset.azrIcon = '1';
+            document.head.appendChild(l);
+          });
+        } catch (_) {}
+      }
+
+      function applyLogoStyle() {
+        const shape = state.settings.logoShape || 'squircle';
+        const bg = state.settings.logoBg || '#000000';
+        const fg = getLuminance(bg) > 0.58 ? '#000000' : '#FFFFFF';
+        document.documentElement.style.setProperty('--logo-bg', bg);
+        document.documentElement.style.setProperty('--logo-fg', fg);
+        document.querySelectorAll('.azr-logo-badge').forEach(el => {
+          el.classList.remove('shape-squircle', 'shape-circle', 'shape-square', 'shape-hexagon', 'shape-teardrop');
+          el.classList.add('shape-' + shape);
+        });
+        document.querySelectorAll('#logo-shape-row button').forEach(b => b.classList.toggle('active', b.dataset.shape === shape));
+        document.querySelectorAll('#logo-color-swatches .swatch-btn').forEach(b => b.classList.toggle('active', b.dataset.color?.toLowerCase() === bg.toLowerCase()));
+        updateFaviconAndAppleIcon(shape, bg, fg);
+      }
+
+      function applyBackgroundStyle() {
+        const s = state.settings;
+        const bg = s.bgColor || '#000000';
+        document.documentElement.style.setProperty('--bg', bg);
+        const isLight = getLuminance(bg) > 0.62 && !s.bgPhoto;
+        document.body.classList.toggle('light-bg', isLight);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', bg);
+
+        const img = document.getElementById('bg-wallpaper-img');
+        const dim = document.getElementById('bg-wallpaper-dim');
+        const sliders = document.getElementById('bg-sliders');
+        if (s.bgPhoto) {
+          img.src = s.bgPhoto;
+          img.style.display = 'block';
+          img.style.filter = `blur(${s.bgBlur || 0}px)`;
+          dim.style.opacity = String((s.bgDim || 45) / 100);
+          sliders.style.display = 'flex';
+        } else {
+          img.style.display = 'none';
+          img.removeAttribute('src');
+          dim.style.opacity = '0';
+          sliders.style.display = 'none';
+        }
+        document.getElementById('bg-dim-rng').value = s.bgDim ?? 45;
+        document.getElementById('bg-dim-val').textContent = `${s.bgDim ?? 45}%`;
+        document.getElementById('bg-blur-rng').value = s.bgBlur ?? 6;
+        document.getElementById('bg-blur-val').textContent = `${s.bgBlur ?? 6}px`;
+        document.querySelectorAll('#bg-color-swatches .swatch-btn').forEach(b => b.classList.toggle('active', b.dataset.color?.toLowerCase() === bg.toLowerCase()));
+      }
+
+      // Build Logo & Background Swatches
+      (function initSwatches() {
+        const lWrap = document.getElementById('logo-color-swatches');
+        LOGO_COLORS.forEach(c => {
+          const b = document.createElement('button');
+          b.className = 'swatch-btn';
+          b.dataset.color = c;
+          b.style.backgroundColor = c;
+          b.addEventListener('click', () => { state.settings.logoBg = c; saveState(); applyLogoStyle(); });
+          lWrap.appendChild(b);
+        });
+        const lPick = document.createElement('input');
+        lPick.type = 'color'; lPick.value = state.settings.logoBg || '#000000';
+        lPick.title = 'Öz rəngin';
+        lPick.style.cssText = 'width:30px;height:30px;border-radius:50%;cursor:pointer;border:none;background:none;';
+        lPick.addEventListener('input', e => { state.settings.logoBg = e.target.value; saveState(); applyLogoStyle(); });
+        lWrap.appendChild(lPick);
+
+        document.querySelectorAll('#logo-shape-row button').forEach(b => {
+          b.addEventListener('click', () => { state.settings.logoShape = b.dataset.shape; saveState(); applyLogoStyle(); });
+        });
+
+        const bWrap = document.getElementById('bg-color-swatches');
+        BG_COLORS.forEach(c => {
+          const b = document.createElement('button');
+          b.className = 'swatch-btn';
+          b.dataset.color = c;
+          b.style.backgroundColor = c;
+          b.addEventListener('click', () => { state.settings.bgColor = c; saveState(); applyBackgroundStyle(); });
+          bWrap.appendChild(b);
+        });
+        const bPick = document.createElement('input');
+        bPick.type = 'color'; bPick.value = state.settings.bgColor || '#000000';
+        bPick.title = 'Öz arxa fon rəngin';
+        bPick.style.cssText = 'width:30px;height:30px;border-radius:50%;cursor:pointer;border:none;background:none;';
+        bPick.addEventListener('input', e => { state.settings.bgColor = e.target.value; saveState(); applyBackgroundStyle(); });
+        bWrap.appendChild(bPick);
+
+        document.getElementById('btn-bg-upload').addEventListener('click', () => document.getElementById('bg-file-inp').click());
+        document.getElementById('bg-file-inp').addEventListener('change', e => {
+          const f = e.target.files[0]; if (!f) return;
+          const rd = new FileReader();
+          rd.onload = () => {
+            state.settings.bgPhoto = rd.result;
+            saveState(); applyBackgroundStyle(); showToast('Arxa fon şəkli tətbiq edildi');
+          };
+          rd.readAsDataURL(f);
+        });
+        document.getElementById('btn-bg-clear').addEventListener('click', () => {
+          state.settings.bgPhoto = ''; saveState(); applyBackgroundStyle(); showToast('Arxa fon şəkli silindi');
+        });
+        document.getElementById('bg-dim-rng').addEventListener('input', e => {
+          state.settings.bgDim = Number(e.target.value); saveState(); applyBackgroundStyle();
+        });
+        document.getElementById('bg-blur-rng').addEventListener('input', e => {
+          state.settings.bgBlur = Number(e.target.value); saveState(); applyBackgroundStyle();
+        });
+      })();
+
+      // --- 5. 60FPS WORLD HOLIDAY DECORATION CANVAS ENGINE ---
+      const hCanvas = document.getElementById('holiday-canvas');
+      const hCtx = hCanvas.getContext('2d');
+      let hParticles = [];
+      let hRaf = null;
+
+      function resolveHoliday(mode) {
+        if (mode !== 'auto') return mode;
+        const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+        if (m === 3 && day >= 15 && day <= 26) return 'novruz';
+        if (m === 12 || (m === 1 && day <= 7)) return 'newyear';
+        if (m === 11 && day >= 7 && day <= 11) return 'azerbaijan';
+        if (m === 10 && day >= 25) return 'halloween';
+        if (m === 2 && day >= 10 && day <= 16) return 'valentine';
+        if (m === 4 && day <= 15) return 'sakura';
+        return 'none';
+      }
+
+      const HOLIDAY_THEMES = {
+        novruz: { glyphs: ['🌱', '🌸', '✨', '🔥'], colors: ['#30D158', '#FFD60A', '#FF9F0A', '#FF6B9E'] },
+        newyear: { glyphs: ['❄', '✦', '•'], colors: ['#FFFFFF', '#BAE6FD', '#FDE047'] },
+        ramazan: { glyphs: ['🌙', '✦', '★'], colors: ['#FACC15', '#FEF08A', '#FFFFFF'] },
+        azerbaijan: { glyphs: ['★', '🌙', '✦'], colors: ['#00B5E2', '#EF3340', '#509E2F'] },
+        halloween: { glyphs: ['🎃', '🦇', '✦'], colors: ['#F97316', '#A855F7', '#FACC15'] },
+        valentine: { glyphs: ['♥', '✦', '♡'], colors: ['#FB7185', '#E11D48', '#F472B6'] },
+        lunar: { glyphs: ['🏮', '✦', '•'], colors: ['#EF4444', '#FACC15', '#FB923C'] },
+        diwali: { glyphs: ['🪔', '✦', '•'], colors: ['#F59E0B', '#FDE047', '#FB923C'] },
+        sakura: { glyphs: ['🌸', '✿', '•'], colors: ['#F9A8D4', '#FBCFE8', '#FFFFFF'] },
+        stpatrick: { glyphs: ['☘', '✦', '•'], colors: ['#10B981', '#34D399', '#FACC15'] },
+        holi: { glyphs: ['●', '✦', '•'], colors: ['#EC4899', '#06B6D4', '#FACC15', '#A855F7', '#22C55E'] },
+        easter: { glyphs: ['✿', '✦', '•'], colors: ['#F9A8D4', '#93C5FD', '#86EFAC', '#FDE047'] },
+        fireworks: { glyphs: ['✦', '★', '•'], colors: ['#FACC15', '#FB7185', '#38BDF8', '#A78BFA', '#FFFFFF'] }
+      };
+
+      function resizeHolidayCanvas() {
+        hCanvas.width = window.innerWidth;
+        hCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeHolidayCanvas);
+      resizeHolidayCanvas();
+
+      function startHolidayEngine() {
+        cancelAnimationFrame(hRaf);
+        hCtx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+        const active = resolveHoliday(state.settings.holiday || 'none');
+        if (active === 'none' || !HOLIDAY_THEMES[active]) return;
+
+        const theme = HOLIDAY_THEMES[active];
+        const counts = { soft: 22, normal: 42, rich: 72 };
+        const count = counts[state.settings.holidayInt || 'normal'] || 42;
+        hParticles = Array.from({ length: count }, () => ({
+          x: Math.random() * hCanvas.width,
+          y: Math.random() * hCanvas.height,
+          vx: (Math.random() - 0.5) * 0.55,
+          vy: active === 'fireworks' ? -(0.6 + Math.random() * 1.1) : (0.35 + Math.random() * 0.85),
+          size: 9 + Math.random() * 11,
+          alpha: 0.16 + Math.random() * 0.34,
+          glyph: theme.glyphs[Math.floor(Math.random() * theme.glyphs.length)],
+          color: theme.colors[Math.floor(Math.random() * theme.colors.length)],
+          phase: Math.random() * Math.PI * 2
+        }));
+
+        function loop() {
+          hCtx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+          for (const p of hParticles) {
+            p.phase += 0.015;
+            p.x += p.vx + Math.sin(p.phase) * 0.32;
+            p.y += p.vy;
+            if (p.y > hCanvas.height + 24) { p.y = -20; p.x = Math.random() * hCanvas.width; }
+            if (p.y < -24) { p.y = hCanvas.height + 20; p.x = Math.random() * hCanvas.width; }
+            if (p.x > hCanvas.width + 24) p.x = -20;
+            if (p.x < -24) p.x = hCanvas.width + 20;
+
+            hCtx.globalAlpha = p.alpha;
+            hCtx.fillStyle = p.color;
+            hCtx.font = `${p.size}px -apple-system, sans-serif`;
+            hCtx.fillText(p.glyph, p.x, p.y);
+          }
+          hCtx.globalAlpha = 1;
+          hRaf = requestAnimationFrame(loop);
+        }
+        hRaf = requestAnimationFrame(loop);
+      }
+
+      document.getElementById('holiday-sel').addEventListener('change', e => {
+        state.settings.holiday = e.target.value; saveState(); startHolidayEngine();
+      });
+      document.getElementById('holiday-int').addEventListener('change', e => {
+        state.settings.holidayInt = e.target.value; saveState(); startHolidayEngine();
+      });
+
+      // --- 6. ROBLOX-STYLE MODERATION, 7-STAGE PROGRESSIVE BAN & CREATOR APPEAL SYSTEM ---
+      const BASE_BANNED_TERMS = [
+        'porn', 'porno', 'xxx', 'xvideos', 'xnxx', 'pornhub', 'redtube', 'hentai', 'nsfw', 'nude', 'naked', 'sex', 'seks',
+        'erotik', 'erotica', 'onlyfans', 'brazzers', 'milf', 'blowjob', 'handjob', 'boobs', 'pussy', 'dick', 'cock', 'fuck',
+        'sikiş', 'sikis', 'amcik', 'amcık', 'göt', 'yarrak', 'orospu', 'fahişe', 'fahise', 'cinsi', 'çılpaq', 'cilpaq', 'soyunan',
+        'порно', 'секс', 'голые', 'сиськи', 'хуй', 'пизда', 'блять', 'ебать', 'шлюха', 'эротика'
+      ];
+
+      const BAN_LEVELS = [
+        { label: 'Xəbərdarlıq', ms: 0 },
+        { label: '1 Gün Ban', ms: 24 * 3600 * 1000 },
+        { label: '3 Gün Ban', ms: 3 * 24 * 3600 * 1000 },
+        { label: '1 Həftə Ban', ms: 7 * 24 * 3600 * 1000 },
+        { label: '1 Ay Ban', ms: 30 * 24 * 3600 * 1000 },
+        { label: '1 İl Ban', ms: 365 * 24 * 3600 * 1000 },
+        { label: 'Həmişəlik Ban', ms: -1 }
+      ];
+
+      function containsBannedTerm(query) {
+        const q = ' ' + String(query || '').toLowerCase().replace(/[^a-z0-9əöüğçşıа-яё\s]/gi, ' ') + ' ';
+        const all = [...BASE_BANNED_TERMS, ...(state.moderation.customWords || [])];
+        for (const w of all) {
+          const clean = String(w || '').trim().toLowerCase();
+          if (!clean) continue;
+          if (q.includes(' ' + clean + ' ') || (clean.length >= 4 && q.includes(clean))) return clean;
+        }
+        return null;
+      }
+
+      function triggerModerationStrike(offendingQuery) {
+        const mod = state.moderation;
+        mod.strikes = (mod.strikes || 0) + 1;
+        mod.lastQuery = offendingQuery;
+        const idx = Math.min(mod.strikes - 1, BAN_LEVELS.length - 1);
+        const lvl = BAN_LEVELS[idx];
+
+        if (mod.strikes === 1) {
+          mod.warningPending = true;
+          mod.banUntil = 0;
+        } else if (lvl.ms === -1) {
+          mod.warningPending = false;
+          mod.banUntil = -1;
+        } else {
+          mod.warningPending = false;
+          mod.banUntil = Date.now() + lvl.ms;
+        }
+        saveState();
+        checkModerationOverlay();
+      }
+
+      function checkModerationOverlay() {
+        const mod = state.moderation;
+        const overlay = document.getElementById('ban-overlay');
+        clearInterval(banCountdownTimer);
+
+        const now = Date.now();
+        const isPerm = mod.banUntil === -1;
+        const isTemp = mod.banUntil > now;
+        const isWarn = mod.warningPending === true;
+
+        if (!isWarn && !isPerm && !isTemp) {
+          overlay.classList.remove('open');
+          return false;
+        }
+
+        const idx = Math.min(Math.max(0, (mod.strikes || 1) - 1), BAN_LEVELS.length - 1);
+        const lvl = BAN_LEVELS[idx];
+        document.getElementById('ban-strike-badge').textContent = `${Math.min(mod.strikes, 7)} / 7`;
+        document.getElementById('ban-term').textContent = mod.lastQuery || '—';
+        document.getElementById('ban-duration').textContent = lvl.label;
+        document.getElementById('ban-heading').textContent = isWarn ? 'Xəbərdarlıq' : (isPerm ? 'Hesab Həmişəlik Bağlandı' : 'Hesabınız Məhdudlaşdırılıb');
+
+        const warnBox = document.getElementById('ban-warn-box');
+        const appealBox = document.getElementById('ban-appeal-box');
+        const cdRow = document.getElementById('ban-countdown-row');
+
+        if (isWarn) {
+          warnBox.style.display = 'flex';
+          appealBox.style.display = 'none';
+          cdRow.style.display = 'none';
+          document.getElementById('ban-agree-chk').checked = false;
+          const rBtn = document.getElementById('btn-ban-reactivate');
+          rBtn.disabled = true; rBtn.style.opacity = '0.45';
+        } else {
+          warnBox.style.display = 'none';
+          appealBox.style.display = 'flex';
+          document.getElementById('ban-appeal-status').style.display = 'none';
+          if (isPerm) {
+            cdRow.style.display = 'none';
+          } else {
+            cdRow.style.display = 'block';
+            const tick = () => {
+              const diff = mod.banUntil - Date.now();
+              if (diff <= 0) {
+                clearInterval(banCountdownTimer);
+                mod.banUntil = 0; saveState();
+                overlay.classList.remove('open');
+                return;
+              }
+              const d = Math.floor(diff / 86400000);
+              const h = Math.floor((diff % 86400000) / 3600000);
+              const m = Math.floor((diff % 3600000) / 60000);
+              const s = Math.floor((diff % 60000) / 1000);
+              document.getElementById('ban-countdown').textContent =
+                `${String(d).padStart(2, '0')}g : ${String(h).padStart(2, '0')}s : ${String(m).padStart(2, '0')}d : ${String(s).padStart(2, '0')}sn`;
+            };
+            tick();
+            banCountdownTimer = setInterval(tick, 1000);
+          }
+        }
+        overlay.classList.add('open');
+        return true;
+      }
+
+      document.getElementById('ban-agree-chk').addEventListener('change', e => {
+        const b = document.getElementById('btn-ban-reactivate');
+        b.disabled = !e.target.checked;
+        b.style.opacity = e.target.checked ? '1' : '0.45';
+      });
+      document.getElementById('btn-ban-reactivate').addEventListener('click', () => {
+        state.moderation.warningPending = false;
+        saveState();
+        checkModerationOverlay();
+        showToast('Hesab yenidən aktivləşdirildi');
+      });
+      document.getElementById('btn-ban-appeal-send').addEventListener('click', () => {
+        const txt = document.getElementById('ban-appeal-txt').value.trim();
+        if (!txt) { showToast('Müraciət mətnini yazın'); return; }
+        state.moderation.appeals.unshift({
+          id: 'ap_' + Date.now(),
+          date: new Date().toLocaleString('az-AZ'),
+          strike: state.moderation.strikes,
+          query: state.moderation.lastQuery,
+          message: txt,
+          status: 'Gözləyir'
+        });
+        saveState();
+        document.getElementById('ban-appeal-txt').value = '';
+        document.getElementById('ban-appeal-status').style.display = 'block';
+        showToast('Müraciətiniz sayt yaradıcısına göndərildi');
+      });
+
+      // Creator Admin Panel
+      function renderAdminPanel() {
+        const mod = state.moderation;
+        document.getElementById('adm-strike-lbl').textContent = `${mod.strikes} / 7`;
+        const apList = document.getElementById('adm-appeals-list');
+        apList.innerHTML = '';
+        if (!mod.appeals.length) {
+          apList.innerHTML = `<div class="group-card" style="padding:14px;font-size:12px;color:var(--muted);">Hələ müraciət yoxdur.</div>`;
+        } else {
+          mod.appeals.forEach((ap, idx) => {
+            const c = document.createElement('div');
+            c.className = 'group-card';
+            c.style.cssText = 'padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:12px;';
+            c.innerHTML = `
+              <div style="display:flex;justify-content:space-between;color:var(--muted);">
+                <span>Strike ${ap.strike} · "${esc(ap.query)}"</span>
+                <span>${esc(ap.date)}</span>
+              </div>
+              <div style="color:var(--ink);font-size:13px;">${esc(ap.message)}</div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <button class="btn-primary ap-ok" style="height:28px;font-size:11px;background:var(--green);color:#000;">Banı Aç</button>
+                <button class="btn-soft ap-rej" style="height:28px;font-size:11px;color:var(--crimson);">Rədd Et</button>
+              </div>
+            `;
+            c.querySelector('.ap-ok').addEventListener('click', () => {
+              mod.banUntil = 0; mod.warningPending = false;
+              mod.appeals.splice(idx, 1); saveState();
+              checkModerationOverlay(); renderAdminPanel(); showToast('Ban açıldı');
+            });
+            c.querySelector('.ap-rej').addEventListener('click', () => {
+              mod.appeals.splice(idx, 1); saveState(); renderAdminPanel(); showToast('Müraciət rədd edildi');
+            });
+            apList.appendChild(c);
+          });
+        }
+        const cw = document.getElementById('adm-custom-words');
+        cw.innerHTML = '';
+        (mod.customWords || []).forEach((w, i) => {
+          const b = document.createElement('button');
+          b.className = 'taste-pill'; b.textContent = `${w} ✕`;
+          b.addEventListener('click', () => { mod.customWords.splice(i, 1); saveState(); renderAdminPanel(); });
+          cw.appendChild(b);
+        });
+      }
+
+      function openAdminModal() {
+        document.getElementById('admin-lock-view').style.display = 'flex';
+        document.getElementById('admin-body-view').style.display = 'none';
+        document.getElementById('admin-pin-inp').value = '';
+        openModal('admin-modal');
+      }
+      document.getElementById('btn-ban-admin').addEventListener('click', openAdminModal);
+      document.getElementById('btn-open-admin').addEventListener('click', () => { closeAllModals(); openAdminModal(); });
+      document.getElementById('btn-admin-unlock').addEventListener('click', () => {
+        if (document.getElementById('admin-pin-inp').value === (state.moderation.adminPin || '2026')) {
+          document.getElementById('admin-lock-view').style.display = 'none';
+          document.getElementById('admin-body-view').style.display = 'flex';
+          renderAdminPanel();
+        } else {
+          showToast('Yanlış PIN kod');
+        }
+      });
+      document.getElementById('adm-unban').addEventListener('click', () => {
+        state.moderation.banUntil = 0; state.moderation.warningPending = false;
+        saveState(); checkModerationOverlay(); renderAdminPanel(); showToast('Ban açıldı');
+      });
+      document.getElementById('adm-reset').addEventListener('click', () => {
+        state.moderation.strikes = 0; state.moderation.banUntil = 0; state.moderation.warningPending = false;
+        saveState(); checkModerationOverlay(); renderAdminPanel(); showToast('Strike-lar sıfırlandı');
+      });
+      document.getElementById('adm-test-ban').addEventListener('click', () => {
+        closeAllModals();
+        triggerModerationStrike('test_qadagan_soz');
+      });
+      document.getElementById('adm-word-add').addEventListener('click', () => {
+        const w = document.getElementById('adm-word-inp').value.trim().toLowerCase();
+        if (!w) return;
+        if (!state.moderation.customWords.includes(w)) state.moderation.customWords.push(w);
+        document.getElementById('adm-word-inp').value = '';
+        saveState(); renderAdminPanel(); showToast('Söz əlavə edildi');
+      });
+      document.getElementById('adm-save-pin').addEventListener('click', () => {
+        const p = document.getElementById('adm-new-pin').value.trim();
+        if (p.length < 4) { showToast('Minimum 4 simvol'); return; }
+        state.moderation.adminPin = p; saveState();
+        document.getElementById('adm-new-pin').value = ''; showToast('Yaradıcı PIN yeniləndi');
+      });
+
+      // --- 7. SPLASH & ZERO-JITTER SPRING TRACKS ---
+      const splash = document.getElementById('splash');
+      let splashTimer = null;
+      function playSplash() {
+        clearTimeout(splashTimer);
+        splash.classList.remove('hide', 'active');
+        void splash.offsetWidth;
+        splash.classList.add('active');
+        splashTimer = setTimeout(() => splash.classList.add('hide'), 1400);
+      }
+      splash.addEventListener('click', () => { clearTimeout(splashTimer); splash.classList.add('hide'); });
+      playSplash();
+      document.getElementById('btn-replay-sp').addEventListener('click', () => { closeAllModals(); playSplash(); });
+      document.getElementById('brand-btn').addEventListener('click', () => switchTab('home'));
+      document.getElementById('brand-btn').addEventListener('dblclick', playSplash);
+
+      function spawnRipple(el, cx, cy) {
+        const r = el.getBoundingClientRect();
+        const sp = document.createElement('span');
+        sp.className = 'tap-ripple';
+        const sz = Math.max(r.width, r.height);
+        sp.style.width = sp.style.height = `${sz}px`;
+        sp.style.left = `${cx - r.left - sz / 2}px`;
+        sp.style.top = `${cy - r.top - sz / 2}px`;
+        el.appendChild(sp);
+        setTimeout(() => sp.remove(), 440);
+      }
+      document.querySelectorAll('.liq-btn').forEach(btn => {
+        btn.addEventListener('pointermove', e => {
+          const r = btn.getBoundingClientRect();
+          btn.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          btn.style.setProperty('--my', `${e.clientY - r.top}px`);
+        });
+        btn.addEventListener('pointerdown', e => {
+          if (document.body.classList.contains('classic-mode')) spawnRipple(btn, e.clientX, e.clientY);
+        });
+      });
+
+      function createSpringTrack(capsuleEl, lensEl, itemSelector, onSelect, scrollBox = null) {
+        const getItems = () => Array.from(capsuleEl.querySelectorAll(itemSelector));
+        let activeIdx = 0, pointerDown = false, isDragging = false, startX = 0, lastX = 0, smoothVel = 0;
+        let x = 4, vx = 0, tx = 4, w = 72, vw = 0, tw = 72, sx = 1, sy = 1, lastTime = 0, rafId = null;
+
+        const getMetrics = idx => {
+          const el = getItems()[idx];
+          return el ? { x: el.offsetLeft, w: el.offsetWidth } : { x: 4, w: 68 };
+        };
+        const markActive = idx => getItems().forEach((el, i) => el.classList.toggle('active', i === idx));
+        const pointerToTrackX = cx => cx - capsuleEl.getBoundingClientRect().left;
+        const nearestIdx = trackX => {
+          const items = getItems();
+          let best = 0, bestD = Infinity;
+          for (let i = 0; i < items.length; i++) {
+            const d = Math.abs(trackX - (items[i].offsetLeft + items[i].offsetWidth * 0.5));
+            if (d < bestD) { bestD = d; best = i; }
+          }
+          return best;
+        };
+
+        function step(now) {
+          const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.032) : 0.016;
+          lastTime = now;
+          const classic = document.body.classList.contains('classic-mode');
+          const ax = (tx - x) * 260 - vx * 26; vx += ax * dt; x += vx * dt;
+          const aw = (tw - w) * 260 - vw * 26; vw += aw * dt; w += vw * dt;
+
+          if (classic) {
+            lensEl.style.width = `${Math.max(20, w).toFixed(2)}px`;
+            lensEl.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+          } else {
+            const dv = Math.abs(smoothVel) < 0.35 ? 0 : smoothVel;
+            const st = Math.min(0.08, Math.abs(dv) * 0.004);
+            const tSX = Math.max(0.97, Math.min(1.08, (isDragging ? 1.03 : 1) + st));
+            const tSY = Math.max(0.94, Math.min(1.06, (isDragging ? 1.05 : 1) - st * 0.45));
+            sx += (tSX - sx) * Math.min(1, dt * 18);
+            sy += (tSY - sy) * Math.min(1, dt * 18);
+            if (!isDragging) smoothVel *= 0.78;
+            lensEl.style.width = `${Math.max(20, w).toFixed(2)}px`;
+            lensEl.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+          }
+          const done = !isDragging && Math.abs(tx - x) < 0.15 && Math.abs(vx) < 0.5 && Math.abs(tw - w) < 0.15 && Math.abs(sx - 1) < 0.002;
+          if (!done) rafId = requestAnimationFrame(step);
+          else {
+            x = tx; w = tw; vx = 0; vw = 0; sx = 1; sy = 1;
+            lensEl.style.width = `${w.toFixed(2)}px`;
+            lensEl.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(1, 1)`;
+            rafId = null; lastTime = 0;
+          }
+        }
+        const ensureLoop = () => { if (!rafId) { lastTime = 0; rafId = requestAnimationFrame(step); } };
+
+        function snapTo(idx, emit = false) {
+          const items = getItems();
+          if (!items.length) return;
+          activeIdx = Math.max(0, Math.min(items.length - 1, idx));
+          const m = getMetrics(activeIdx);
+          tx = m.x; tw = m.w; markActive(activeIdx); ensureLoop();
+          if (emit && onSelect) onSelect(activeIdx, items[activeIdx]);
+        }
+
+        function endPtr(cx) {
+          if (!pointerDown) return;
+          pointerDown = false; isDragging = false; smoothVel = 0;
+          lensEl.classList.remove('lifted');
+          snapTo(typeof cx === 'number' ? nearestIdx(pointerToTrackX(cx)) : activeIdx, true);
+        }
+
+        capsuleEl.addEventListener('pointerdown', e => {
+          if (e.target.closest('#dock-logo-btn')) return;
+          pointerDown = true; isDragging = false; startX = lastX = e.clientX; smoothVel = 0;
+          if (document.body.classList.contains('classic-mode')) spawnRipple(capsuleEl, e.clientX, e.clientY);
+        });
+        capsuleEl.addEventListener('pointermove', e => {
+          if (!pointerDown) return;
+          if (!isDragging && Math.abs(e.clientX - startX) >= 5) {
+            isDragging = true;
+            try { capsuleEl.setPointerCapture(e.pointerId); } catch (_) {}
+            if (!document.body.classList.contains('classic-mode')) lensEl.classList.add('lifted');
+          }
+          if (!isDragging) return;
+          if (scrollBox) {
+            const sr = scrollBox.getBoundingClientRect();
+            if (e.clientX > sr.right - 40) scrollBox.scrollLeft += 8;
+            else if (e.clientX < sr.left + 40) scrollBox.scrollLeft -= 8;
+          }
+          smoothVel = smoothVel * 0.8 + (e.clientX - lastX) * 0.2;
+          lastX = e.clientX;
+          const trX = pointerToTrackX(e.clientX);
+          const hi = nearestIdx(trX);
+          const hm = getMetrics(hi);
+          tw = hm.w;
+          const minX = 4, maxX = Math.max(minX, capsuleEl.scrollWidth - tw - 4);
+          let des = trX - tw * 0.5;
+          if (document.body.classList.contains('classic-mode')) des = Math.max(minX, Math.min(maxX, des));
+          else {
+            if (des < minX) des = minX - (minX - des) * 0.22;
+            if (des > maxX) des = maxX + (des - maxX) * 0.22;
+            lensEl.style.setProperty('--sx', `${Math.max(12, Math.min(88, ((trX - x) / Math.max(1, w)) * 100)).toFixed(1)}%`);
+          }
+          tx = des; markActive(hi); ensureLoop();
+        });
+        capsuleEl.addEventListener('pointerup', e => endPtr(e.clientX));
+        capsuleEl.addEventListener('pointercancel', () => endPtr());
+
+        const syncNow = () => {
+          const m = getMetrics(activeIdx);
+          x = tx = m.x; w = tw = m.w; vx = 0; vw = 0;
+          lensEl.style.width = `${w.toFixed(2)}px`;
+          lensEl.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+        };
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncNow).observe(capsuleEl);
+        window.addEventListener('resize', syncNow);
+        requestAnimationFrame(() => { syncNow(); markActive(0); });
+        return { snapTo };
+      }
+
+      const catCapsule = document.getElementById('cat-capsule');
+      CATEGORIES.forEach((name, idx) => {
+        const b = document.createElement('button');
+        b.className = 'cat-item' + (idx === 0 ? ' active' : '');
+        b.textContent = name;
+        catCapsule.appendChild(b);
+      });
+      const catTrack = createSpringTrack(catCapsule, document.getElementById('cat-lens'), '.cat-item', (_i, btn) => {
+        activeCategory = btn.textContent;
+        document.getElementById('search-strip').style.display = 'none';
+        renderHomeFeed();
+      }, document.getElementById('cat-scroll'));
+
+      const dockTrack = createSpringTrack(document.getElementById('dock-capsule'), document.getElementById('dock-lens'), '.dock-tab', (_i, btn) => {
+        switchTab(btn.dataset.tab, false);
+      });
+
+      // --- 8. EXPANDING BOTTOM LUPA SEARCH MORPH ---
+      const dockRow = document.getElementById('dock-row');
+      const dockSearchInp = document.getElementById('dock-search-inp');
+      const dockSearchClear = document.getElementById('dock-search-clear');
+      const dockSug = document.getElementById('dock-suggestions');
+      let sugTimer = null;
+
+      function setDockSearchOpen(open) {
+        dockRow.classList.toggle('search-expanded', open);
+        if (open) {
+          setTimeout(() => dockSearchInp.focus(), 140);
+          renderQuickSuggestions();
+        } else {
+          dockSug.classList.remove('open');
+          dockSearchInp.blur();
+        }
+      }
+      document.getElementById('dock-search-trigger').addEventListener('click', () => {
+        if (!dockRow.classList.contains('search-expanded')) setDockSearchOpen(true);
+        else dockSearchInp.focus();
+      });
+      document.getElementById('dock-logo-btn').addEventListener('click', () => setDockSearchOpen(false));
+      dockSearchClear.addEventListener('click', () => {
+        dockSearchInp.value = '';
+        dockSearchClear.style.display = 'none';
+        dockSearchInp.focus();
+        renderQuickSuggestions();
+      });
+
+      function renderQuickSuggestions() {
+        const hist = (getProfile().searches || []).slice(0, 5);
+        if (!hist.length || dockSearchInp.value.trim()) { dockSug.classList.remove('open'); return; }
+        dockSug.innerHTML = '';
+        hist.forEach(h => {
+          const b = document.createElement('button');
+          b.className = 'sug-item';
+          b.innerHTML = `<span style="color:var(--muted);">↺</span><span>${esc(h.q)}</span>`;
+          b.addEventListener('click', () => { dockSearchInp.value = h.q; handleSearch(h.q); });
+          dockSug.appendChild(b);
+        });
+        dockSug.classList.add('open');
+      }
+
+      dockSearchInp.addEventListener('input', () => {
+        const q = dockSearchInp.value.trim();
+        dockSearchClear.style.display = q ? 'inline-block' : 'none';
+        clearTimeout(sugTimer);
+        if (q.length < 2) { renderQuickSuggestions(); return; }
+        sugTimer = setTimeout(async () => {
+          try {
+            const sugs = await Promise.any(PIPED_MIRRORS.slice(0, 2).map(base =>
+              fetchTimeout(`${base}/suggestions?query=${encodeURIComponent(q)}`, 2500)
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(arr => Array.isArray(arr) && arr.length ? arr.slice(0, 5) : Promise.reject())
+            ));
+            dockSug.innerHTML = '';
+            sugs.forEach(s => {
+              const b = document.createElement('button');
+              b.className = 'sug-item';
+              b.innerHTML = `<span style="color:var(--muted);">⌕</span><span>${esc(s)}</span>`;
+              b.addEventListener('click', () => { dockSearchInp.value = s; handleSearch(s); });
+              dockSug.appendChild(b);
+            });
+            dockSug.classList.add('open');
+          } catch (_) { dockSug.classList.remove('open'); }
+        }, 240);
+      });
+
+      document.getElementById('dock-search-form').addEventListener('submit', e => {
+        e.preventDefault();
+        handleSearch(dockSearchInp.value);
+      });
+
+      // --- 9. LIVE FEED, SEARCH & RECOMMENDATION ENGINE ---
+      function normalizeItem(it, cat = 'Trend') {
+        const u = it.url || '';
+        const id = u.includes('v=') ? u.split('v=')[1].split('&')[0] : (it.videoId || '');
+        if (!id || id.length !== 11) return null;
+        return {
+          id,
+          title: it.title || 'Video',
+          channel: it.uploaderName || it.author || 'Kanal',
+          cat,
+          tags: String(it.title || '').toLowerCase().split(/\s+/).filter(w => w.length >= 3).slice(0, 5),
+          views: typeof it.views === 'number' && it.views >= 0 ? `${fmtNum(it.views)} baxış` : '',
+          age: it.uploadedDate || it.publishedText || 'Yeni',
+          duration: it.duration > 0 ? fmtSec(it.duration) : 'CANLI',
+          isLive: it.duration === -1
+        };
+      }
+
+      async function fetchLiveTrending() {
+        const reg = state.settings.region || 'AZ';
+        try {
+          const items = await Promise.any([
+            ...PIPED_MIRRORS.map(base =>
+              fetchTimeout(`${base}/trending?region=${encodeURIComponent(reg)}`, 4000)
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(arr => (Array.isArray(arr) ? arr : []).map(it => normalizeItem(it, 'Trend')).filter(Boolean))
+                .then(arr => arr.length ? arr : Promise.reject())
+            ),
+            ...INVIDIOUS_MIRRORS.map(base =>
+              fetchTimeout(`${base}/api/v1/trending?region=${encodeURIComponent(reg)}`, 4000)
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(arr => (Array.isArray(arr) ? arr : []).map(it => normalizeItem(it, 'Trend')).filter(Boolean))
+                .then(arr => arr.length ? arr : Promise.reject())
+            )
+          ]);
+          const prof = getProfile();
+          const map = new Map();
+          items.slice(0, 20).forEach(v => map.set(v.id, v));
+          (prof.liveFeed || []).forEach(v => { if (v && v.id && !map.has(v.id)) map.set(v.id, v); });
+          prof.liveFeed = Array.from(map.values()).slice(0, 36);
+          saveState();
+          if (currentTab === 'home') renderHomeFeed();
+        } catch (_) {}
+      }
+
+      function getAllPool(prof) {
+        const map = new Map();
+        (prof.liveFeed || []).forEach(v => { if (v && v.id) map.set(v.id, v); });
+        CATALOG.forEach(v => { if (!map.has(v.id)) map.set(v.id, v); });
+        return Array.from(map.values());
+      }
+
+      function parseYTLink(input) {
+        const s = (input || '').trim();
+        if (/^[A-Za-z0-9_-]{11}$/.test(s)) return { id: s };
+        try {
+          const u = new URL(s.startsWith('http') ? s : 'https://' + s);
+          const h = u.hostname.replace(/^www\./, '').toLowerCase();
+          if (!h.includes('youtube.com') && h !== 'youtu.be') return null;
+          const list = u.searchParams.get('list');
+          if (h === 'youtu.be') {
+            const id = u.pathname.slice(1).split('/')[0];
+            if (id && id.length === 11) return { id, list };
+          }
+          const v = u.searchParams.get('v');
+          if (v && v.length === 11) return { id: v, list };
+          const m = u.pathname.match(/^\/(shorts|live|embed)\/([A-Za-z0-9_-]{11})/);
+          if (m) return { id: m[2], list };
+          if (list) return { list };
+        } catch (_) {}
+        return null;
+      }
+
+      async function handleSearch(raw) {
+        const q = (raw || '').trim();
+        if (!q) return;
+
+        // 1. Check Roblox-style Moderation Filter FIRST
+        const hit = containsBannedTerm(q);
+        if (hit) {
+          setDockSearchOpen(false);
+          dockSearchInp.value = '';
+          triggerModerationStrike(q);
+          return;
+        }
+
+        setDockSearchOpen(false);
+
+        // 2. Direct YouTube URL?
+        const parsed = parseYTLink(q);
+        if (parsed) {
+          let title = parsed.id ? `Video (${parsed.id})` : 'Pleylist';
+          let channel = 'AZRTUBE Birbaşa Link';
+          if (parsed.id) {
+            try {
+              const r = await fetchTimeout(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${parsed.id}`, 3500);
+              if (r.ok) { const d = await r.json(); if (d.title) title = d.title; if (d.author_name) channel = d.author_name; }
+            } catch (_) {}
+          }
+          openWatch({ id: parsed.id || '', list: parsed.list || '', title, channel, cat: 'Trend', views: 'Birbaşa', age: 'İndi', duration: 'HD' });
+          return;
+        }
+
+        const prof = getProfile();
+        prof.searches = [{ q, ts: Date.now() }, ...prof.searches.filter(x => x.q !== q)].slice(0, 14);
+        saveState();
+
+        switchTab('home');
+        const strip = document.getElementById('search-strip');
+        const txt = document.getElementById('search-strip-txt');
+        strip.style.display = 'flex';
+        txt.textContent = `"${q}" axtarılır...`;
+
+        const local = getAllPool(prof).filter(v => (v.title + ' ' + v.channel + ' ' + v.cat).toLowerCase().includes(q.toLowerCase()));
+        if (local.length) renderGrid(document.getElementById('home-grid'), local);
+
+        try {
+          const live = await Promise.any(PIPED_MIRRORS.map(base =>
+            fetchTimeout(`${base}/search?q=${encodeURIComponent(q)}&filter=videos`, 4000)
+              .then(r => r.ok ? r.json() : Promise.reject())
+              .then(d => (d.items || []).map(it => normalizeItem(it, 'Trend')).filter(Boolean))
+              .then(arr => arr.length ? arr : Promise.reject())
+          ));
+          txt.textContent = `"${q}" üçün ${live.length} canlı nəticə`;
+          renderGrid(document.getElementById('home-grid'), live);
+        } catch (_) {
+          txt.textContent = `"${q}" üçün ${local.length} nəticə`;
+          if (!local.length) renderGrid(document.getElementById('home-grid'), []);
+        }
+      }
+
+      document.getElementById('btn-clear-search').addEventListener('click', () => {
+        document.getElementById('search-strip').style.display = 'none';
+        renderHomeFeed();
+      });
+
+      function buildTasteGraph(prof) {
+        const catS = {}, chS = {};
+        (prof.watchLog || []).forEach(e => {
+          if (e.cat) catS[e.cat] = (catS[e.cat] || 0) + 3;
+          if (e.channel) chS[e.channel] = (chS[e.channel] || 0) + 5;
+        });
+        (prof.subscribed || []).forEach(ch => { chS[ch] = (chS[ch] || 0) + 8; });
+        return { catS, chS };
+      }
+
+      function renderHomeFeed() {
+        const prof = getProfile();
+        const pool = getAllPool(prof);
+        const g = buildTasteGraph(prof);
+
+        const top = Object.entries(g.catS).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const banner = document.getElementById('taste-banner');
+        const pills = document.getElementById('taste-pills');
+        if (activeCategory === 'Sənin üçün' && !tasteDismissed && top.length) {
+          banner.style.display = 'flex';
+          pills.innerHTML = '';
+          top.forEach(([name]) => {
+            const b = document.createElement('button');
+            b.className = 'taste-pill'; b.textContent = name;
+            b.addEventListener('click', () => { const i = CATEGORIES.indexOf(name); if (i >= 0) catTrack.snapTo(i, true); });
+            pills.appendChild(b);
+          });
+        } else {
+          banner.style.display = 'none';
+        }
+
+        let list = pool.filter(v => !(prof.notInterested || []).includes(v.id) && !(prof.blockedChannels || []).includes(v.channel));
+        if (activeCategory !== 'Sənin üçün') {
+          list = list.filter(v => v.cat === activeCategory);
+        } else {
+          list = list.map(v => {
+            const s = (g.chS[v.channel] || 0) + (g.catS[v.cat] || 0);
+            const reason = g.chS[v.channel] ? `Abunə / İzlədiyin: ${v.channel}` : (g.catS[v.cat] ? `Maraq: ${v.cat}` : '');
+            return { ...v, _s: s, _reason: reason };
+          }).sort((a, b) => b._s - a._s);
+        }
+        renderGrid(document.getElementById('home-grid'), list, activeCategory === 'Sənin üçün');
+      }
+      document.getElementById('taste-dismiss').addEventListener('click', () => { tasteDismissed = true; document.getElementById('taste-banner').style.display = 'none'; });
+
+      function renderGrid(container, list, showReason = false) {
+        container.innerHTML = '';
+        if (!list.length) {
+          container.innerHTML = `<div class="group-card" style="grid-column:1/-1;padding:28px;text-align:center;font-size:13px;color:var(--muted);">Video tapılmadı.</div>`;
+          return;
+        }
+        list.forEach(v => {
+          const card = document.createElement('article');
+          card.className = 'v-card';
+          const thumb = `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+          card.innerHTML = `
+            <div class="v-thumb">
+              <img src="${esc(thumb)}" alt="${esc(v.title)}" loading="lazy"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg';}else{this.onerror=null;this.src='${FALLBACK_THUMB}';}" />
+              ${showReason && v._reason ? `<span class="v-reason">${esc(v._reason)}</span>` : ''}
+              <span class="v-dur ${v.isLive ? 'live' : ''}">${esc(v.duration || 'HD')}</span>
+            </div>
+            <div class="v-body">
+              <div class="v-av">${esc((v.channel || 'A').charAt(0).toUpperCase())}</div>
+              <div class="v-meta">
+                <div class="v-title">${esc(v.title)}</div>
+                <div class="v-sub">${esc(v.channel)} ${v.views ? '· ' + esc(v.views) : ''} ${v.age ? '· ' + esc(v.age) : ''}</div>
+              </div>
+              <button class="v-more" title="Seçimlər">⋮</button>
+            </div>
+          `;
+          card.querySelector('.v-more').addEventListener('click', e => {
+            e.stopPropagation();
+            const r = e.currentTarget.getBoundingClientRect();
+            openCtx(v, r.left, r.bottom);
+          });
+          card.addEventListener('click', e => {
+            if (e.target.closest('.v-more')) return;
+            openWatch(v);
+          });
+          container.appendChild(card);
+        });
+      }
+
+      // --- 10. 2-TIER VIDEO PLAYER (AZR DIRECT + WORKING STANDARD / NOCOOKIE EMBED) ---
+      const watchModal = document.getElementById('watch-modal');
+      const miniPlayer = document.getElementById('mini-player');
+      const mainSlot = document.getElementById('main-slot');
+      const miniSlot = document.getElementById('mini-slot');
+
+      function destroyPlayer() {
+        try { if (audioCtx) { audioCtx.close(); audioCtx = null; } } catch (_) {}
+        gainNode = null; bassFilter = null; trebleFilter = null;
+        if (activeVideoEl) { activeVideoEl.pause(); activeVideoEl.removeAttribute('src'); activeVideoEl.load(); }
+        if (activeAudioEl) { activeAudioEl.pause(); activeAudioEl.removeAttribute('src'); activeAudioEl.load(); }
+        if (activeIframeEl) { activeIframeEl.src = 'about:blank'; }
+        mainSlot.innerHTML = ''; miniSlot.innerHTML = '';
+        activePlayerBox = null; activeVideoEl = null; activeAudioEl = null; activeIframeEl = null;
+      }
+
+      function setEngUI(mode, txt) {
+        currentEngine = mode;
+        document.querySelectorAll('.eng-btn[data-eng]').forEach(b => b.classList.toggle('active', b.dataset.eng === mode));
+        document.getElementById('eng-status').textContent = txt;
+      }
+
+      function createWorkingEmbed(videoId, listId, nocookie = false) {
+        const host = nocookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+        const base = videoId ? `${host}/embed/${encodeURIComponent(videoId)}` : `${host}/embed/videoseries`;
+        const params = new URLSearchParams({
+          autoplay: '1', rel: '0', modestbranding: '1', playsinline: '1', iv_load_policy: '3'
+        });
+        if (!videoId && listId) params.set('list', listId);
+        const ifr = document.createElement('iframe');
+        ifr.style.cssText = 'width:100%;height:100%;border:0;display:block;';
+        ifr.src = `${base}?${params.toString()}`;
+        ifr.setAttribute('frameborder', '0');
+        ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        ifr.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
+        ifr.allowFullscreen = true;
+        return ifr;
+      }
+
+      async function fetchDirectStreams(videoId) {
+        return Promise.any([
+          ...PIPED_MIRRORS.map(base =>
+            fetchTimeout(`${base}/streams/${encodeURIComponent(videoId)}`, 3800)
+              .then(r => r.ok ? r.json() : Promise.reject())
+              .then(d => {
+                const muxed = (d.videoStreams || []).filter(s => !s.videoOnly && s.url);
+                if (!muxed.length && !d.hls) return Promise.reject();
+                return { url: muxed[0]?.url || d.hls, source: 'Piped' };
+              })
+          ),
+          ...INVIDIOUS_MIRRORS.map(base =>
+            fetchTimeout(`${base}/api/v1/videos/${encodeURIComponent(videoId)}`, 3800)
+              .then(r => r.ok ? r.json() : Promise.reject())
+              .then(d => {
+                const muxed = (d.formatStreams || []).filter(s => s.url);
+                if (!muxed.length) return Promise.reject();
+                return { url: muxed[0].url, source: 'Invidious' };
+              })
+          )
+        ]);
+      }
+
+      function buildDirectPlayer(v, streamUrl) {
+        const box = document.createElement('div');
+        box.className = 'azr-player-box';
+        const vid = document.createElement('video');
+        vid.playsInline = true; vid.autoplay = true; vid.src = streamUrl;
+        vid.poster = `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+
+        const ctrl = document.createElement('div');
+        ctrl.className = 'azr-controls';
+        ctrl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:700;letter-spacing:0.12em;">AZRTUBE DIRECT</span>
+            <button class="azr-fs" style="width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,0.55);color:#fff;">⛶</button>
+          </div>
+          <div style="display:flex;justify-content:center;gap:18px;align-items:center;">
+            <button class="azr-rew" style="width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,0.55);color:#fff;">-10s</button>
+            <button class="azr-play" style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;font-size:18px;">⏸</button>
+            <button class="azr-fwd" style="width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,0.55);color:#fff;">+10s</button>
+          </div>
+          <div>
+            <div class="azr-scrub-wrap"><div class="azr-scrub-bg"><div class="azr-scrub-fill"></div></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px;">
+              <span class="azr-time">0:00 / 0:00</span>
+              <span class="azr-spd">1.0x</span>
+            </div>
+          </div>
+        `;
+        box.appendChild(vid); box.appendChild(ctrl);
+
+        vid.addEventListener('error', () => {
+          if (currentVideo && currentVideo.id === v.id && currentEngine === 'direct') {
+            mountPlayer(v, 'standard');
+          }
+        });
+        vid.addEventListener('play', () => { ctrl.querySelector('.azr-play').textContent = '⏸'; });
+        vid.addEventListener('pause', () => { ctrl.querySelector('.azr-play').textContent = '▶'; });
+        vid.addEventListener('timeupdate', () => {
+          const d = vid.duration || 0, c = vid.currentTime || 0;
+          ctrl.querySelector('.azr-scrub-fill').style.width = d ? `${(c / d) * 100}%` : '0%';
+          ctrl.querySelector('.azr-time').textContent = `${fmtSec(c)} / ${fmtSec(d)}`;
+          if (state.settings.sponsorblock && sponsorSegments.length && !vid.paused) {
+            for (const seg of sponsorSegments) {
+              const k = `${seg.segment[0]}_${seg.segment[1]}`;
+              if (!skippedSegKeys.has(k) && c >= seg.segment[0] && c < seg.segment[1] - 0.5) {
+                skippedSegKeys.add(k);
+                const prev = c; vid.currentTime = seg.segment[1];
+                showToast(`Sponsor keçildi (${seg.category})`, 'Geri al', () => { vid.currentTime = prev; });
+                break;
+              }
+            }
+          }
+        });
+
+        ctrl.querySelector('.azr-play').addEventListener('click', () => vid.paused ? vid.play().catch(() => {}) : vid.pause());
+        ctrl.querySelector('.azr-rew').addEventListener('click', () => { vid.currentTime = Math.max(0, vid.currentTime - 10); });
+        ctrl.querySelector('.azr-fwd').addEventListener('click', () => { vid.currentTime = Math.min(vid.duration || 9999, vid.currentTime + 10); });
+        ctrl.querySelector('.azr-fs').addEventListener('click', () => {
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          else box.requestFullscreen?.().catch(() => {});
+        });
+        ctrl.querySelector('.azr-scrub-wrap').addEventListener('click', e => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (vid.duration) vid.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * vid.duration;
+        });
+
+        activePlayerBox = box; activeVideoEl = vid;
+        return box;
+      }
+
+      async function mountPlayer(v, mode = 'direct') {
+        destroyPlayer();
+        const slot = miniPlayer.classList.contains('show') ? miniSlot : mainSlot;
+
+        if (mode === 'direct' && v.id) {
+          setEngUI('direct', 'AZR Direct axtarılır...');
+          const ld = document.createElement('div');
+          ld.className = 'azr-loading';
+          ld.innerHTML = `<div class="azr-spin"></div><span style="font-size:11.5px;">AZR Direct hazırlanır...</span>`;
+          slot.appendChild(ld);
+          try {
+            const st = await fetchDirectStreams(v.id);
+            if (!currentVideo || currentVideo.id !== v.id) return;
+            slot.innerHTML = '';
+            slot.appendChild(buildDirectPlayer(v, st.url));
+            setEngUI('direct', `AZR Direct (${st.source})`);
+            return;
+          } catch (_) {
+            if (!currentVideo || currentVideo.id !== v.id) return;
+            mode = 'standard';
+          }
+        }
+
+        slot.innerHTML = '';
+        const ifr = createWorkingEmbed(v.id, v.list, mode === 'nocookie');
+        slot.appendChild(ifr);
+        activeIframeEl = ifr; activePlayerBox = ifr;
+        setEngUI(mode, mode === 'nocookie' ? 'NoCookie Pleyer Aktiv' : 'Standart Pleyer Aktiv');
+      }
+
+      document.querySelectorAll('.eng-btn[data-eng]').forEach(b => {
+        b.addEventListener('click', () => { if (currentVideo) mountPlayer(currentVideo, b.dataset.eng); });
+      });
+
+      function openWatch(v) {
+        currentVideo = v;
+        sponsorSegments = []; skippedSegKeys.clear();
+        miniPlayer.classList.remove('show');
+        const prof = getProfile();
+        prof.watchLog = [{ id: v.id, title: v.title, channel: v.channel, cat: v.cat || 'Trend', ts: Date.now() }, ...prof.watchLog.filter(x => x.id !== v.id)].slice(0, 60);
+        saveState();
+
+        mountPlayer(v, 'direct');
+        document.getElementById('w-title').textContent = v.title;
+        document.getElementById('w-ch-name').textContent = v.channel;
+        document.getElementById('w-ch-av').textContent = (v.channel || 'A').charAt(0).toUpperCase();
+        document.getElementById('w-meta').textContent = `${v.views || ''} ${v.age ? '· ' + v.age : ''}`;
+        document.getElementById('audio-overlay').style.display = isAudioOnly ? 'flex' : 'none';
+
+        updateWatchSub(); updateWatchVotes(); renderBookmarks(); renderUpNext(v);
+        if (v.id) {
+          if (state.settings.sponsorblock) fetchSponsorBlock(v.id);
+          if (state.settings.returnDislike) fetchDislikes(v.id);
+          loadComments(v.id);
+        }
+        watchModal.classList.add('open');
+      }
+
+      function minimizeWatch() {
+        if (!currentVideo || !activePlayerBox) return;
+        watchModal.classList.remove('open');
+        document.getElementById('mini-title').textContent = currentVideo.title;
+        miniSlot.innerHTML = ''; miniSlot.appendChild(activePlayerBox);
+        miniPlayer.classList.add('show');
+      }
+      function expandMini() {
+        if (!activePlayerBox) return;
+        miniPlayer.classList.remove('show');
+        mainSlot.innerHTML = ''; mainSlot.appendChild(activePlayerBox);
+        watchModal.classList.add('open');
+      }
+      function closeWatch() {
+        clearInterval(abTimer); abTimer = null;
+        watchModal.classList.remove('open'); miniPlayer.classList.remove('show');
+        destroyPlayer(); currentVideo = null; isAudioOnly = false;
+      }
+
+      document.getElementById('btn-watch-mini').addEventListener('click', minimizeWatch);
+      document.getElementById('btn-watch-close').addEventListener('click', closeWatch);
+      document.getElementById('mini-expand').addEventListener('click', expandMini);
+      document.getElementById('mini-close').addEventListener('click', closeWatch);
+
+      // Draggable 4-corner Mini-Player
+      const mh = document.getElementById('mini-handle');
+      let mDrag = false, mMoved = false, mSx = 0, mSy = 0, mOx = 0, mOy = 0;
+      mh.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        mDrag = true; mMoved = false; mSx = e.clientX; mSy = e.clientY;
+        const r = miniPlayer.getBoundingClientRect();
+        mOx = e.clientX - r.left; mOy = e.clientY - r.top;
+        miniPlayer.style.right = 'auto'; miniPlayer.style.bottom = 'auto';
+        miniPlayer.style.left = `${r.left}px`; miniPlayer.style.top = `${r.top}px`;
+        try { mh.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      mh.addEventListener('pointermove', e => {
+        if (!mDrag) return;
+        if (Math.hypot(e.clientX - mSx, e.clientY - mSy) >= 6) mMoved = true;
+        if (!mMoved) return;
+        miniPlayer.style.left = `${e.clientX - mOx}px`;
+        miniPlayer.style.top = `${e.clientY - mOy}px`;
+      });
+      mh.addEventListener('pointerup', () => {
+        if (!mDrag) return;
+        mDrag = false;
+        if (!mMoved) { expandMini(); return; }
+        const r = miniPlayer.getBoundingClientRect();
+        const lx = r.left + r.width / 2 < window.innerWidth / 2 ? 12 : window.innerWidth - r.width - 12;
+        const ly = r.top + r.height / 2 < window.innerHeight / 2 ? 70 : window.innerHeight - r.height - 92;
+        miniPlayer.style.transition = 'left 0.3s var(--ease-spring), top 0.3s var(--ease-spring)';
+        miniPlayer.style.left = `${Math.max(10, lx)}px`;
+        miniPlayer.style.top = `${Math.max(66, ly)}px`;
+        setTimeout(() => { miniPlayer.style.transition = ''; }, 320);
+      });
+
+      // --- 11. COMMENTS, VOTES, SUBS, BOOKMARKS, POWER TOOLS ---
+      async function loadComments(vid) {
+        apiComments = [];
+        renderComments();
+        try {
+          const data = await Promise.any(PIPED_MIRRORS.map(base =>
+            fetchTimeout(`${base}/comments/${encodeURIComponent(vid)}`, 4000)
+              .then(r => r.ok ? r.json() : Promise.reject())
+              .then(d => (d.comments || []).map(c => ({
+                id: c.commentId || Math.random().toString(36).slice(2),
+                author: c.author || 'İstifadəçi', text: c.commentText || '',
+                time: c.commentedTime || '', likes: c.likeCount || 0, replies: []
+              })))
+          ));
+          if (currentVideo && currentVideo.id === vid) { apiComments = data; renderComments(); }
+        } catch (_) {
+          if (currentVideo && currentVideo.id === vid) {
+            apiComments = [
+              { id: 'fb1', author: 'Elvin M.', text: 'AZRTUBE-də reklamsız izləmək çox rahatdır!', time: '2 saat əvvəl', likes: 42, replies: [] },
+              { id: 'fb2', author: 'Aysel K.', text: 'Keyfiyyət və səs əladır, təşəkkürlər.', time: '5 saat əvvəl', likes: 19, replies: [] }
+            ];
+            renderComments();
+          }
+        }
+      }
+
+      function renderComments() {
+        if (!currentVideo) return;
+        const prof = getProfile();
+        const vid = currentVideo.id || 'local';
+        const local = prof.localComments[vid] || [];
+        const all = commentSort === 'new' ? [...local, ...[...apiComments].reverse()] : [...local, ...apiComments];
+        document.getElementById('cmt-count').textContent = `${all.length} şərh`;
+        const el = document.getElementById('cmt-list');
+        el.innerHTML = '';
+        all.forEach(c => {
+          const liked = (prof.likedComments || []).includes(c.id);
+          const d = document.createElement('div');
+          d.className = 'comment-card';
+          d.innerHTML = `
+            <div class="v-av" style="width:32px;height:32px;">${esc((c.author || 'İ').charAt(0).toUpperCase())}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:11.5px;"><b>${esc(c.author)}</b> <span style="color:var(--muted);">${esc(c.time)}</span></div>
+              <div style="font-size:13px;margin-top:4px;line-height:1.4;">${esc(c.text)}</div>
+              <div style="display:flex;gap:12px;margin-top:6px;font-size:11.5px;color:var(--muted);">
+                <button class="cl-btn" style="color:${liked ? 'var(--ink)' : 'var(--muted)'};font-weight:${liked ? '700' : '500'};">👍 ${fmtNum(c.likes + (liked ? 1 : 0))}</button>
+                <button class="cr-btn">Cavabla</button>
+              </div>
+              <div class="cr-box" style="display:none;gap:6px;margin-top:6px;">
+                <input class="inp cr-inp" style="height:30px;font-size:12px;" placeholder="Cavab yaz..." />
+                <button class="btn-primary cr-send" style="height:30px;padding:0 10px;font-size:11px;">Göndər</button>
+              </div>
+              <div style="margin-top:6px;padding-left:10px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:4px;">
+                ${(c.replies || []).map(r => `<div style="font-size:12px;"><b>${esc(r.author)}</b>: ${esc(r.text)}</div>`).join('')}
+              </div>
+            </div>
+          `;
+          d.querySelector('.cl-btn').addEventListener('click', () => {
+            if (prof.likedComments.includes(c.id)) prof.likedComments = prof.likedComments.filter(x => x !== c.id);
+            else prof.likedComments.push(c.id);
+            saveState(); renderComments();
+          });
+          const rb = d.querySelector('.cr-box');
+          d.querySelector('.cr-btn').addEventListener('click', () => { rb.style.display = rb.style.display === 'flex' ? 'none' : 'flex'; });
+          d.querySelector('.cr-send').addEventListener('click', () => {
+            const t = rb.querySelector('.cr-inp').value.trim(); if (!t) return;
+            if (!c.replies) c.replies = [];
+            c.replies.push({ author: 'Sən', text: t });
+            saveState(); renderComments();
+          });
+          el.appendChild(d);
+        });
+      }
+
+      document.getElementById('cmt-post-btn').addEventListener('click', () => {
+        const t = document.getElementById('cmt-inp').value.trim();
+        if (!t || !currentVideo) return;
+        const prof = getProfile(), k = currentVideo.id || 'local';
+        if (!prof.localComments[k]) prof.localComments[k] = [];
+        prof.localComments[k].unshift({ id: 'lc_' + Date.now(), author: 'Sən', text: t, time: 'İndi', likes: 0, replies: [] });
+        saveState(); document.getElementById('cmt-inp').value = ''; renderComments();
+      });
+      document.getElementById('cmt-sort-top').addEventListener('click', () => { commentSort = 'top'; document.getElementById('cmt-sort-top').classList.add('active'); document.getElementById('cmt-sort-new').classList.remove('active'); renderComments(); });
+      document.getElementById('cmt-sort-new').addEventListener('click', () => { commentSort = 'new'; document.getElementById('cmt-sort-new').classList.add('active'); document.getElementById('cmt-sort-top').classList.remove('active'); renderComments(); });
+
+      async function fetchSponsorBlock(vid) {
+        try {
+          const r = await fetchTimeout(`https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(vid)}&categories=%5B%22sponsor%22%2C%22intro%22%2C%22outro%22%5D`, 3500);
+          if (r.ok) sponsorSegments = await r.json();
+        } catch (_) {}
+      }
+      async function fetchDislikes(vid) {
+        try {
+          const r = await fetchTimeout(`https://returnyoutubedislikeapi.com/votes?videoId=${encodeURIComponent(vid)}`, 3500);
+          if (r.ok) { const d = await r.json(); if (currentVideo && currentVideo.id === vid && typeof d.likes === 'number') { currentVideo.likes = d.likes; currentVideo.dislikes = d.dislikes || 0; updateWatchVotes(); } }
+        } catch (_) {}
+      }
+
+      function updateWatchVotes() {
+        if (!currentVideo) return;
+        const p = getProfile();
+        const l = (currentVideo.likes || 0) + (p.liked.includes(currentVideo.id) ? 1 : 0);
+        const d = (currentVideo.dislikes || 0) + ((p.disliked || []).includes(currentVideo.id) ? 1 : 0);
+        document.getElementById('w-likes').textContent = fmtNum(l);
+        document.getElementById('w-dislikes').textContent = fmtNum(d);
+        document.getElementById('w-ratio').style.width = `${l + d > 0 ? Math.round((l / (l + d)) * 100) : 96}%`;
+      }
+      function updateWatchSub() {
+        if (!currentVideo) return;
+        const sub = getProfile().subscribed.includes(currentVideo.channel);
+        const b = document.getElementById('w-sub-btn');
+        b.textContent = sub ? 'Abunəsən' : 'Abunə ol';
+        document.getElementById('w-bell-sel').style.display = sub ? 'inline-flex' : 'none';
+      }
+      document.getElementById('w-sub-btn').addEventListener('click', () => {
+        if (!currentVideo) return;
+        const p = getProfile(), ch = currentVideo.channel;
+        if (p.subscribed.includes(ch)) p.subscribed = p.subscribed.filter(x => x !== ch);
+        else p.subscribed.unshift(ch);
+        saveState(); updateWatchSub();
+      });
+      document.getElementById('w-like-btn').addEventListener('click', () => {
+        if (!currentVideo) return;
+        const p = getProfile();
+        if (p.liked.includes(currentVideo.id)) p.liked = p.liked.filter(x => x !== currentVideo.id);
+        else { p.liked.unshift(currentVideo.id); p.disliked = (p.disliked || []).filter(x => x !== currentVideo.id); }
+        saveState(); updateWatchVotes();
+      });
+      document.getElementById('w-dislike-btn').addEventListener('click', () => {
+        if (!currentVideo) return;
+        const p = getProfile();
+        if (!p.disliked) p.disliked = [];
+        if (p.disliked.includes(currentVideo.id)) p.disliked = p.disliked.filter(x => x !== currentVideo.id);
+        else { p.disliked.unshift(currentVideo.id); p.liked = p.liked.filter(x => x !== currentVideo.id); }
+        saveState(); updateWatchVotes();
+      });
+
+      function renderUpNext(curr) {
+        const el = document.getElementById('upnext-list');
+        el.innerHTML = '';
+        getAllPool(getProfile()).filter(v => v.id !== curr.id).slice(0, 10).forEach(v => {
+          const r = document.createElement('div');
+          r.style.cssText = 'display:flex;gap:10px;cursor:pointer;';
+          r.innerHTML = `
+            <img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" onerror="this.onerror=null;this.src='${FALLBACK_THUMB}';" style="width:130px;aspect-ratio:16/9;border-radius:12px;object-fit:cover;flex-shrink:0;" />
+            <div style="min-width:0;"><div style="font-size:12.5px;font-weight:600;line-height:1.3;">${esc(v.title)}</div><div style="font-size:11px;color:var(--muted);margin-top:4px;">${esc(v.channel)}</div></div>
+          `;
+          r.addEventListener('click', () => openWatch(v));
+          el.appendChild(r);
+        });
+      }
+
+      document.getElementById('w-btn-audio').addEventListener('click', () => { isAudioOnly = !isAudioOnly; document.getElementById('audio-overlay').style.display = isAudioOnly ? 'flex' : 'none'; });
+      document.getElementById('btn-audio-exit').addEventListener('click', () => { isAudioOnly = false; document.getElementById('audio-overlay').style.display = 'none'; });
+      document.getElementById('w-btn-theatre').addEventListener('click', () => { isTheatre = !isTheatre; document.getElementById('watch-grid').classList.toggle('theatre', isTheatre); });
+      document.getElementById('w-btn-queue').addEventListener('click', () => { if (currentVideo) { getProfile().queue.push(currentVideo); saveState(); showToast('Növbəyə əlavə edildi'); } });
+      document.getElementById('w-btn-wl').addEventListener('click', () => { const p = getProfile(); if (currentVideo && !p.watchLater.includes(currentVideo.id)) { p.watchLater.unshift(currentVideo.id); saveState(); showToast('Sonra izlə-yə salındı'); } });
+      document.getElementById('w-btn-share').addEventListener('click', () => { if (currentVideo) copyText(`https://youtu.be/${currentVideo.id}`); });
+
+      function renderBookmarks() {
+        if (!currentVideo) return;
+        const p = getProfile(), k = currentVideo.id || 'local', arr = p.bookmarks[k] || [];
+        document.getElementById('bm-cnt').textContent = `${arr.length} qeyd`;
+        const el = document.getElementById('bm-list'); el.innerHTML = '';
+        arr.forEach((b, i) => {
+          const r = document.createElement('div');
+          r.style.cssText = 'display:flex;justify-content:space-between;padding:6px 10px;border-radius:10px;background:var(--surface-2);font-size:12px;';
+          r.innerHTML = `<span><b>${esc(b.t)}</b> · ${esc(b.n)}</span><button class="bd" style="color:var(--muted);">✕</button>`;
+          r.querySelector('.bd').addEventListener('click', () => { p.bookmarks[k].splice(i, 1); saveState(); renderBookmarks(); });
+          el.appendChild(r);
+        });
+      }
+      document.getElementById('bm-add').addEventListener('click', () => {
+        if (!currentVideo) return;
+        const t = document.getElementById('bm-t').value.trim() || '00:30';
+        const n = document.getElementById('bm-n').value.trim(); if (!n) return;
+        const p = getProfile(), k = currentVideo.id || 'local';
+        if (!p.bookmarks[k]) p.bookmarks[k] = [];
+        p.bookmarks[k].push({ t, n }); saveState(); document.getElementById('bm-n').value = ''; renderBookmarks();
+      });
+
+      document.getElementById('pw-spd').addEventListener('input', e => {
+        const s = Number(e.target.value);
+        document.getElementById('pw-spd-val').textContent = s.toFixed(2) + 'x';
+        if (activeVideoEl) activeVideoEl.playbackRate = s;
+      });
+      document.getElementById('pw-boost').addEventListener('input', e => {
+        document.getElementById('pw-boost-val').textContent = e.target.value + '%';
+        if (gainNode) gainNode.gain.value = Number(e.target.value) / 100;
+      });
+      document.querySelectorAll('.eq-c').forEach(b => b.addEventListener('click', () => showToast(`EQ: ${b.dataset.eq}`)));
+      document.getElementById('ab-go').addEventListener('click', () => {
+        const btn = document.getElementById('ab-go'), st = document.getElementById('ab-st');
+        if (abTimer) { clearInterval(abTimer); abTimer = null; btn.textContent = 'Başlat'; st.textContent = 'Deaktiv'; return; }
+        const a = parseSec(document.getElementById('ab-a').value || '0:10');
+        const b = parseSec(document.getElementById('ab-b').value || '0:35');
+        if (b <= a) return;
+        if (activeVideoEl) activeVideoEl.currentTime = a;
+        abTimer = setInterval(() => { if (activeVideoEl) activeVideoEl.currentTime = a; }, (b - a) * 1000);
+        btn.textContent = 'Dayandır'; st.textContent = `${a}s → ${b}s`;
+      });
+      document.querySelectorAll('.sl-c').forEach(b => b.addEventListener('click', () => {
+        clearInterval(sleepTimer);
+        const m = Number(b.dataset.sl), st = document.getElementById('sleep-st'), pill = document.getElementById('sleep-pill');
+        if (!m) { st.textContent = 'Sönülü'; pill.style.display = 'none'; return; }
+        let left = m * 60; pill.style.display = 'inline'; st.textContent = pill.textContent = fmtSec(left);
+        sleepTimer = setInterval(() => {
+          left--; st.textContent = pill.textContent = fmtSec(left);
+          if (left <= 0) { clearInterval(sleepTimer); if (activeVideoEl) activeVideoEl.pause(); pill.style.display = 'none'; }
+        }, 1000);
+      }));
+
+      // --- 12. TABS, SHORTS, SUBS, LIBRARY, ACCOUNT, SETTINGS ---
+      const views = { home: document.getElementById('view-home'), shorts: document.getElementById('view-shorts'), subs: document.getElementById('view-subs'), library: document.getElementById('view-library') };
+      const tabNames = ['home', 'shorts', 'subs', 'library'];
+
+      function switchTab(tab, syncDock = true) {
+        if (!views[tab]) return;
+        currentTab = tab;
+        if (syncDock) { const i = tabNames.indexOf(tab); if (i >= 0) dockTrack.snapTo(i, false); }
+        Object.keys(views).forEach(k => {
+          const el = views[k];
+          if (k === tab) { el.classList.add('active'); requestAnimationFrame(() => el.classList.add('visible')); }
+          else el.classList.remove('visible', 'active');
+        });
+        if (tab === 'home') renderHomeFeed();
+        if (tab === 'shorts') renderShorts();
+        if (tab === 'subs') renderSubs();
+        if (tab === 'library') renderLibrary();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderShorts() {
+        const list = document.getElementById('shorts-list');
+        list.innerHTML = '';
+        SHORTS_DATA.forEach(s => {
+          const c = document.createElement('div');
+          c.className = 'short-card';
+          c.innerHTML = `<div style="width:100%;height:100%;background:#000;"></div>
+            <div style="position:absolute;left:14px;right:14px;bottom:16px;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000;"><b>${esc(s.channel)}</b><div style="font-size:12px;">${esc(s.title)}</div></div>`;
+          c.firstElementChild.appendChild(createWorkingEmbed(s.id, '', false));
+          list.appendChild(c);
+        });
+      }
+
+      function renderSubs() {
+        const p = getProfile();
+        document.getElementById('subs-count').textContent = `${p.subscribed.length} kanal`;
+        const ch = document.getElementById('subs-chips'); ch.innerHTML = '';
+        p.subscribed.forEach(name => { const b = document.createElement('button'); b.className = 'btn-soft'; b.textContent = name; ch.appendChild(b); });
+        renderGrid(document.getElementById('subs-grid'), getAllPool(p).filter(v => p.subscribed.includes(v.channel)));
+      }
+
+      function renderLibrary() {
+        const p = getProfile();
+        document.getElementById('stat-hist').textContent = p.watchLog.length;
+        document.getElementById('stat-wl').textContent = p.watchLater.length;
+        document.getElementById('stat-like').textContent = p.liked.length;
+        const pool = getAllPool(p);
+        const find = id => pool.find(x => x.id === id) || { id, title: `Video (${id})`, channel: 'AZRTUBE', views: '', age: '', duration: 'HD' };
+        renderGrid(document.getElementById('lib-wl-grid'), p.watchLater.map(find));
+        renderGrid(document.getElementById('lib-hist-grid'), p.watchLog.map(w => find(w.id)));
+      }
+      document.getElementById('btn-clear-hist').addEventListener('click', () => { getProfile().watchLog = []; saveState(); renderLibrary(); showToast('Tarixçə təmizləndi'); });
+
+      // Context menu
+      const ctxBg = document.getElementById('ctx-bg'), ctxMenu = document.getElementById('ctx-menu');
+      function openCtx(v, x, y) {
+        ctxVideo = v; ctxBg.classList.add('open');
+        ctxMenu.style.left = `${Math.max(12, Math.min(window.innerWidth - 248, x - 118))}px`;
+        ctxMenu.style.top = `${Math.max(12, Math.min(window.innerHeight - 220, y + 6))}px`;
+        ctxMenu.classList.add('open');
+      }
+      function closeCtx() { ctxMenu.classList.remove('open'); ctxBg.classList.remove('open'); }
+      ctxBg.addEventListener('click', closeCtx);
+      document.getElementById('ctx-q').addEventListener('click', () => { if (ctxVideo) { getProfile().queue.push(ctxVideo); saveState(); showToast('Növbəyə əlavə edildi'); } closeCtx(); });
+      document.getElementById('ctx-wl').addEventListener('click', () => { const p = getProfile(); if (ctxVideo && !p.watchLater.includes(ctxVideo.id)) { p.watchLater.unshift(ctxVideo.id); saveState(); showToast('Sonra izlə-yə salındı'); } closeCtx(); });
+      document.getElementById('ctx-copy').addEventListener('click', () => { if (ctxVideo) copyText(`https://youtu.be/${ctxVideo.id}`); closeCtx(); });
+      document.getElementById('ctx-not-int').addEventListener('click', () => { const p = getProfile(); if (ctxVideo) { p.notInterested.push(ctxVideo.id); saveState(); renderHomeFeed(); showToast('Gizlədildi'); } closeCtx(); });
+      document.getElementById('ctx-block-ch').addEventListener('click', () => { const p = getProfile(); if (ctxVideo) { p.blockedChannels.push(ctxVideo.channel); saveState(); renderHomeFeed(); showToast(`${ctxVideo.channel} gizlədildi`); } closeCtx(); });
+
+      function renderAccounts() {
+        const act = state.accounts.find(a => a.id === state.activeProfileId);
+        const init = act ? (act.name || act.email).charAt(0).toUpperCase() : 'Q';
+        document.getElementById('top-acc-init').textContent = init;
+        document.getElementById('acc-av').textContent = init;
+        document.getElementById('acc-nm').textContent = act ? act.name : 'Qonaq Rejimi';
+        document.getElementById('acc-em').textContent = act ? act.email : 'Gmailsiz · Fərdi tövsiyə alqoritmi';
+        document.getElementById('acc-guest-btn').style.display = act ? 'inline-flex' : 'none';
+
+        const prof = getProfile();
+        document.getElementById('algo-cnt').textContent = `${prof.watchLog.length} video`;
+        const bars = document.getElementById('algo-bars'); bars.innerHTML = '';
+        const top = Object.entries(buildTasteGraph(prof).catS).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        const sum = top.reduce((a, [, v]) => a + v, 0) || 1;
+        if (!top.length) bars.innerHTML = `<div style="font-size:12px;color:var(--muted);">Videolara baxdıqca maraqların burada görünəcək.</div>`;
+        else top.forEach(([k, v]) => {
+          const pct = Math.round((v / sum) * 100);
+          bars.innerHTML += `<div style="font-size:12px;display:flex;justify-content:space-between;"><span>${esc(k)}</span><span>${pct}%</span></div><div style="height:4px;border-radius:99px;background:var(--border);overflow:hidden;"><div style="height:100%;width:${pct}%;background:var(--ink);"></div></div>`;
+        });
+      }
+      document.getElementById('btn-reset-algo').addEventListener('click', () => { const p = getProfile(); p.watchLog = []; p.notInterested = []; p.blockedChannels = []; saveState(); renderAccounts(); renderHomeFeed(); showToast('Alqoritm sıfırlandı'); });
+      document.getElementById('acc-guest-btn').addEventListener('click', () => { state.activeProfileId = 'guest'; saveState(); renderAccounts(); renderHomeFeed(); });
+      document.getElementById('acc-add-btn').addEventListener('click', () => {
+        const n = document.getElementById('acc-in-n').value.trim(), e = document.getElementById('acc-in-e').value.trim();
+        if (!e.includes('@')) { showToast('Düzgün e-poçt yazın'); return; }
+        const id = 'p_' + Date.now();
+        state.accounts.push({ id, name: n || e.split('@')[0], email: e });
+        state.profiles[id] = emptyProfile(); state.activeProfileId = id;
+        saveState(); document.getElementById('acc-in-n').value = ''; document.getElementById('acc-in-e').value = '';
+        renderAccounts(); renderHomeFeed(); showToast('Profil əlavə edildi');
+      });
+      document.getElementById('btn-exp').addEventListener('click', () => {
+        const b = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'azrtube-backup.json'; a.click();
+      });
+      document.getElementById('btn-imp').addEventListener('click', () => document.getElementById('imp-file').click());
+      document.getElementById('imp-file').addEventListener('change', e => {
+        const f = e.target.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { try { state = { ...structuredClone(defaultState), ...JSON.parse(rd.result) }; saveState(); syncAllUI(); showToast('Yedək bərpa edildi'); } catch (_) {} };
+        rd.readAsText(f);
+      });
+
+      function syncAllUI() {
+        const s = state.settings;
+        document.body.classList.toggle('classic-mode', !s.liquidGlass);
+        document.getElementById('mode-lbl').textContent = s.liquidGlass ? 'Liquid Glass' : 'Classic';
+        document.getElementById('region-sel').value = s.region || 'AZ';
+        document.getElementById('holiday-sel').value = s.holiday || 'none';
+        document.getElementById('holiday-int').value = s.holidayInt || 'normal';
+        document.getElementById('gh-repo-inp').value = state.githubRepo || 'USERNAME/AZRTUBE';
+        document.querySelectorAll('.ios-sw[data-set]').forEach(sw => sw.setAttribute('aria-checked', String(!!s[sw.dataset.set])));
+        applyLogoStyle();
+        applyBackgroundStyle();
+        startHolidayEngine();
+        renderAccounts();
+      }
+
+      document.querySelectorAll('.ios-sw[data-set]').forEach(sw => {
+        sw.addEventListener('click', () => {
+          const k = sw.dataset.set; state.settings[k] = !state.settings[k]; saveState(); syncAllUI();
+          if (k === 'liquidGlass') showToast(state.settings.liquidGlass ? 'Liquid Glass aktivdir' : 'Classic rejim aktivdir');
+        });
+      });
+      document.getElementById('btn-mode-toggle').addEventListener('click', () => {
+        state.settings.liquidGlass = !state.settings.liquidGlass; saveState(); syncAllUI();
+        showToast(state.settings.liquidGlass ? 'Liquid Glass aktivdir' : 'Classic rejim aktivdir');
+      });
+      document.getElementById('region-sel').addEventListener('change', e => {
+        state.settings.region = e.target.value; saveState(); fetchLiveTrending(); showToast(`Bölgə: ${e.target.value}`);
+      });
+
+      document.getElementById('btn-gh-check').addEventListener('click', async () => {
+        const repo = document.getElementById('gh-repo-inp').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+        const out = document.getElementById('gh-res');
+        if (!repo.includes('/') || repo.startsWith('USERNAME/')) { out.textContent = 'Öz GitHub reponu yaz (məs: adin/AZRTUBE).'; return; }
+        state.githubRepo = repo; saveState(); out.textContent = 'Yoxlanılır...';
+        try {
+          const r = await fetchTimeout(`https://api.github.com/repos/${repo}/releases/latest`, 3500);
+          if (!r.ok) throw new Error();
+          const d = await r.json();
+          const apk = (d.assets || []).find(a => a.name && a.name.toLowerCase().endsWith('.apk'));
+          out.innerHTML = apk ? `Tapıldı: <b>${esc(d.tag_name)}</b> — <a href="${esc(apk.browser_download_url)}" style="text-decoration:underline;font-weight:600;">APK Yüklə</a>` : `${esc(d.tag_name)} tapıldı (.apk yoxdur).`;
+        } catch (_) { out.textContent = 'Buraxılış tapılmadı.'; }
+      });
+
+      function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+      function closeAllModals() { document.querySelectorAll('.modal-wrap').forEach(m => m.classList.remove('open')); }
+      document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal-wrap')?.classList.remove('open')));
+      document.querySelectorAll('.modal-wrap').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+      document.getElementById('btn-account-open').addEventListener('click', () => { renderAccounts(); openModal('account-modal'); });
+      document.getElementById('btn-settings-open').addEventListener('click', () => { syncAllUI(); openModal('settings-modal'); });
+      document.getElementById('w-btn-power').addEventListener('click', () => openModal('power-modal'));
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          if (dockRow.classList.contains('search-expanded')) setDockSearchOpen(false);
+          closeAllModals(); closeCtx();
+        }
+      });
+
+      // INIT
+      syncAllUI();
+      renderHomeFeed();
+      fetchLiveTrending();
+      checkModerationOverlay();
+    })();
+  </script>
+</body>
+</html>
