@@ -7,6 +7,11 @@ kendi oynatıcısında oynatır.
 ![Platformlar](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android%20%7C%20iOS%20%7C%20Web-blue)
 ![Lisans](https://img.shields.io/badge/lisans-MIT-green)
 
+## Yükləmə linkləri (camaat üçün)
+
+Hamısı bir linkdə: **[AZRTUBE — son buraxılışı yüklə](releases/latest)**
+(Windows `.exe`, macOS `.dmg`, Android `.apk`, iPhone `.ipa` — həmin səhifədə öz platformanın faylını seç)
+
 ## Platformlar ve indirme
 
 | Platform | Nasıl edinilir | Not |
