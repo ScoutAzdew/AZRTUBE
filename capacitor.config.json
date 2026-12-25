@@ -1,0 +1,15 @@
+{
+  "appId": "com.azrtube.app",
+  "appName": "AZRTUBE",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}

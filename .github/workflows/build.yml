@@ -1,0 +1,169 @@
+name: Build AZRTUBE (Windows, macOS, Android APK, iOS)
+
+# Calistirma:
+#  - Actions sekmesinden "Run workflow"  (manuel)
+#  - veya bir etiket (tag) gonder:  git tag v1.0.0 && git push origin v1.0.0
+# Etiketli surumde artefaktlar ayni zamanda GitHub Release'e eklenir.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Python paketleri (akis sunucusu gommek icin)
+        run: pip install -r requirements.txt pyinstaller
+      - name: npm paketleri
+        run: npm ci
+      - name: Akis sunucusu sidecar derle
+        run: npm run sidecar:build
+      - name: Electron Windows paketi (.exe -- nsis + portable)
+        run: npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZRTUBE-Windows
+          path: dist-electron/*.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS (.dmg)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Python paketleri (akis sunucusu gommek icin)
+        run: pip install -r requirements.txt pyinstaller
+      - name: npm paketleri
+        run: npm ci
+      - name: Akis sunucusu sidecar derle
+        run: npm run sidecar:build
+      - name: Electron macOS paketi (.dmg + .zip, imzasiz)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZRTUBE-macOS
+          path: |
+            dist-electron/*.dmg
+            dist-electron/*.zip
+          if-no-files-found: error
+
+  build-android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK 37 kur (Capacitor sablonuyla ayni surum)
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      - name: npm paketleri
+        run: npm ci
+      - name: Web arayuzunu senkronla (www/)
+        run: npm run sync:www
+      - name: Capacitor Android projesi yoksa olustur + senkronla
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+      - name: APK derle (debug imzali, dogrudan kurulabilir)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZRTUBE-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  build-ios:
+    name: iOS (.ipa, imzasiz)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: npm paketleri
+        run: npm ci
+      - name: Web arayuzunu senkronla (www/)
+        run: npm run sync:www
+      - name: Capacitor iOS projesi yoksa olustur + senkronla
+        run: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+          npx cap sync ios
+      - name: Xcode ile imzasiz derle
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p dist-ios/Payload
+          cp -R build-ios/Build/Products/Release-iphoneos/*.app dist-ios/Payload/
+          cd dist-ios && zip -r AZRTUBE-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZRTUBE-iOS-IPA
+          path: dist-ios/AZRTUBE-unsigned.ipa
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release (etiket surumleri)
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build-windows, build-macos, build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          body: |
+            ## AZRTUBE indirmeleri
+
+            - **Windows:** `.exe` (kurulumlu veya portable)
+            - **macOS:** `.dmg` (imzasiz - acmak icin README'deki Gatekeeper notuna bak)
+            - **Android:** `app-debug.apk` (dogrudan kurulur)
+            - **iPhone:** `AZRTUBE-unsigned.ipa` (imzasiz - AltStore/Sideloadly ile kur, bkz. README)

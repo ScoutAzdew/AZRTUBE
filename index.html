@@ -1,0 +1,2514 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AZRTUBE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0e0e13;
+      --surface-2: #16161d;
+      --ink: #f5f5f7;
+      --muted: #8e8e98;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --glass-bg: rgba(22, 24, 34, 0.52);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 14px 38px rgba(0, 0, 0, 0.58);
+      --blue: #0a84ff;
+      --cyan: #38bdf8;
+      --blue-glow: rgba(10, 132, 255, 0.45);
+      --success: #30d158;
+      --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; background: none; border: none; outline: none; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    svg { display: block; flex-shrink: 0; }
+
+    /* Optional Procedural Ambient Canvas (Off by default) */
+    #ambient-canvas { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+    /* ============================================================
+       1. INTRO SPLASH (Animated 5-Stroke Draw + Failsafe Auto-Exit)
+       ============================================================ */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #000000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      cursor: pointer;
+      animation: splashExit 1.35s var(--spring-ease) forwards;
+    }
+    @keyframes splashExit {
+      0%, 76% { opacity: 1; transform: scale(1); visibility: visible; pointer-events: auto; }
+      100% { opacity: 0; transform: scale(1.06); visibility: hidden; pointer-events: none; }
+    }
+    .splash-svg {
+      width: 96px; height: 96px; color: #ffffff;
+      filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.32));
+    }
+    .splash-svg path {
+      stroke-dasharray: 140;
+      stroke-dashoffset: 140;
+      animation: drawStroke 0.72s var(--spring-ease) forwards;
+    }
+    .splash-svg path:nth-child(2) { animation-delay: 0.08s; }
+    .splash-svg path:nth-child(3) { animation-delay: 0.16s; }
+    .splash-svg path:nth-child(4) { animation-delay: 0.22s; }
+    .splash-svg path:nth-child(5) { animation-delay: 0.28s; }
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+    .splash-word {
+      font-size: 15px; font-weight: 800; letter-spacing: 0.34em; color: #ffffff;
+      opacity: 0; transform: translateY(6px);
+      animation: splashWordIn 0.5s var(--spring-ease) 0.25s forwards;
+    }
+    @keyframes splashWordIn {
+      to { opacity: 0.92; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       2. LIQUID GLASS (iOS 27) vs CLASSIC OLED MATTE
+       ============================================================ */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--border);
+      box-shadow: var(--glass-rim);
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    body.classic-mode .glass {
+      background: var(--surface);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      padding: 10px 14px 6px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.6) 72%, transparent 100%);
+    }
+    body.classic-mode .topbar {
+      background: #07070a;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .topbar-inner {
+      max-width: 1440px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand-btn { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+    .logo-badge {
+      width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+      background: #000000; color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      transition: transform 0.22s var(--spring-ease), border-radius 0.25s ease;
+    }
+    .logo-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-btn:hover .logo-badge { transform: scale(1.05); }
+    .brand-btn:active .logo-badge { transform: scale(0.92); }
+    .logo-shape-circle { border-radius: 50%; }
+    .logo-shape-squircle { border-radius: 11px; }
+    .logo-shape-square { border-radius: 3px; }
+    .logo-shape-rounded { border-radius: 7px; }
+    .logo-shape-raw { border-radius: 0; border-color: transparent !important; background: transparent !important; }
+    .brand-name { font-size: 15.5px; font-weight: 800; letter-spacing: 0.11em; }
+
+    .hdr-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .mode-pill {
+      height: 34px; padding: 3px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 2px;
+      font-size: 11.5px; font-weight: 600;
+    }
+    .mode-opt {
+      padding: 4px 10px; border-radius: 999px; color: var(--muted);
+      transition: background 0.24s var(--spring-ease), color 0.2s ease, transform 0.2s var(--spring-ease);
+    }
+    .mode-opt.active { background: rgba(10, 132, 255, 0.24); color: #ffffff; border: 1px solid rgba(56, 189, 248, 0.38); }
+    body.classic-mode .mode-opt.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+
+    .pill-btn {
+      height: 34px; padding: 0 11px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600;
+      transition: transform 0.2s var(--spring-ease);
+    }
+    .pill-btn:active { transform: scale(0.94); }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 0.2s var(--spring-ease); overflow: hidden;
+    }
+    .icon-btn:active { transform: scale(0.91); }
+    @media (max-width: 620px) {
+      .hide-xs { display: none; }
+      .brand-name { font-size: 14px; }
+      .mode-opt { padding: 4px 7px; font-size: 10.5px; }
+    }
+
+    /* ============================================================
+       3. SPRING PHYSICS CATEGORY BAR
+       ============================================================ */
+    .cat-wrap { max-width: 1440px; margin: 8px auto 0; padding: 0 14px; }
+    .cat-rail {
+      position: relative; display: flex; align-items: center; gap: 4px;
+      overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px;
+    }
+    .cat-rail::-webkit-scrollbar { display: none; }
+    .cat-indicator {
+      position: absolute; top: 4px; left: 0; height: calc(100% - 8px);
+      border-radius: 999px; pointer-events: none; z-index: 1;
+      background: rgba(10, 132, 255, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.44);
+      box-shadow: 0 0 16px rgba(10, 132, 255, 0.3);
+      will-change: transform, width;
+      transform-origin: center;
+    }
+    body.classic-mode .cat-indicator {
+      background: #ffffff; border-color: #ffffff; box-shadow: none;
+    }
+    .cat-btn {
+      position: relative; z-index: 2; flex-shrink: 0;
+      padding: 6px 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; color: var(--muted);
+      transition: color 0.18s ease, transform 0.18s var(--spring-ease); user-select: none;
+    }
+    .cat-btn:active { transform: scale(0.95); }
+    .cat-btn.active { color: #ffffff; }
+    body.classic-mode .cat-btn.active { color: #000000; }
+
+    /* ============================================================
+       4. MAIN VIEWS, TAB CROSSFADE & VIDEO CARDS
+       ============================================================ */
+    main { max-width: 1440px; margin: 14px auto 116px; padding: 0 14px; }
+    .view-section {
+      animation: viewFadeIn 0.32s var(--spring-ease);
+    }
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .search-strip {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; border-radius: var(--radius-md); margin-bottom: 14px; font-size: 13px;
+    }
+    .src-badge {
+      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(10, 132, 255, 0.2); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .video-grid {
+      display: grid; gap: 20px 16px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    @media (max-width: 1180px) { .video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 820px) { .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .video-grid { grid-template-columns: 1fr; } }
+
+    .v-card {
+      display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.3s var(--spring-ease);
+    }
+    .v-card:hover { transform: translateY(-3px); }
+    .v-card:active { transform: scale(0.98); }
+    .v-thumb-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      border-radius: var(--radius-md); overflow: hidden;
+      background: #0e0e14; cursor: pointer;
+      border: 1px solid var(--border);
+    }
+    .v-thumb {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.42s var(--spring-ease);
+    }
+    .v-card:hover .v-thumb { transform: scale(1.04); }
+    .v-thumb-fallback {
+      position: absolute; inset: 0; display: none;
+      align-items: center; justify-content: center;
+      background: #08080c; color: rgba(255, 255, 255, 0.45);
+    }
+    .v-dur {
+      position: absolute; bottom: 8px; inset-inline-end: 8px;
+      padding: 2px 6px; border-radius: 6px;
+      background: rgba(0, 0, 0, 0.84); color: #ffffff;
+      font-size: 11px; font-weight: 700;
+    }
+    .v-dur.live { background: var(--blue); }
+    .v-body { display: flex; align-items: flex-start; gap: 10px; padding: 0 2px; }
+    .v-av {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12.5px; color: #ffffff;
+      background: #171722; border: 1px solid var(--border); overflow: hidden;
+    }
+    .v-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .v-meta { flex: 1; min-width: 0; cursor: pointer; }
+    .v-title {
+      font-size: 13.5px; font-weight: 600; line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .v-sub { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Shorts Vertical Snap Feed */
+    .shorts-feed {
+      max-width: 400px; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 18px;
+      scroll-snap-type: y proximity;
+    }
+    .short-card {
+      position: relative; aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden;
+      background: #0c0c12; border: 1px solid var(--border); cursor: pointer;
+      scroll-snap-align: start;
+      transition: transform 0.3s var(--spring-ease);
+    }
+    .short-card:hover { transform: scale(1.01); }
+    .short-card img { width: 100%; height: 100%; object-fit: cover; }
+    .short-grad {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, transparent 52%, rgba(0, 0, 0, 0.92) 100%);
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 18px;
+    }
+
+    /* ============================================================
+       5. FLOATING 4-TAB DOCK + SILKY EXPANDING BOTTOM SEARCH BAR
+       ============================================================ */
+    .dock-shell {
+      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%); z-index: 60;
+      width: min(94vw, 540px);
+    }
+
+    /* Live Autocomplete Suggestions Popover */
+    .search-suggestions {
+      position: absolute; bottom: 68px; left: 0; right: 0;
+      border-radius: 20px; padding: 6px;
+      max-height: 290px; overflow-y: auto;
+      opacity: 0; transform: translateY(10px) scale(0.98); pointer-events: none;
+      transition: opacity 0.24s var(--spring-ease), transform 0.28s var(--spring-ease);
+    }
+    .search-suggestions.open {
+      opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
+    }
+    .sug-item {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 12px; text-align: left;
+      font-size: 13px; transition: background 0.16s ease;
+    }
+    .sug-item:hover { background: rgba(255, 255, 255, 0.08); }
+
+    .dock-row {
+      display: flex; align-items: center; gap: 10px; width: 100%; height: 58px; position: relative;
+    }
+
+    /* Left Morphing Container (4-tab dock <-> 50px Circular "A" Logo Button) */
+    .dock-nav-wrap {
+      position: relative; flex: 1 1 auto; min-width: 0; height: 58px; border-radius: 999px;
+      overflow: hidden;
+      transition: flex-basis 0.44s var(--spring-ease), width 0.44s var(--spring-ease), max-width 0.44s var(--spring-ease), height 0.44s var(--spring-ease);
+    }
+    .dock-nav {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; padding: 5px;
+      touch-action: none;
+      transition: opacity 0.24s ease, transform 0.36s var(--spring-ease);
+    }
+    .dock-indicator {
+      position: absolute; top: 5px; left: 0; height: calc(100% - 10px);
+      border-radius: 999px; pointer-events: none; z-index: 1;
+      background: rgba(10, 132, 255, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 0 18px rgba(10, 132, 255, 0.28);
+      will-change: transform, width;
+      transform-origin: center;
+    }
+    body.classic-mode .dock-indicator { background: #ffffff; border-color: #ffffff; box-shadow: none; }
+    .dock-btn {
+      position: relative; z-index: 2; flex: 1; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 10px; font-weight: 600; color: var(--muted);
+      border-radius: 999px; transition: color 0.16s ease; user-select: none;
+    }
+    .dock-btn.active { color: #ffffff; }
+    body.classic-mode .dock-btn.active { color: #000000; }
+
+    /* Collapsed Logo Overlay inside Left Container */
+    .dock-logo-btn {
+      position: absolute; inset: 0; z-index: 5;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transform: scale(0.7);
+      background: #000000; color: #ffffff; border-radius: 50%;
+      transition: opacity 0.28s var(--spring-ease), transform 0.38s var(--spring-ease);
+    }
+
+    /* Right Sibling: Isolated Expanding Search Pill */
+    .dock-search-pill {
+      width: 58px; flex: 0 0 58px; height: 58px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative;
+      transition: flex 0.44s var(--spring-ease), width 0.44s var(--spring-ease);
+    }
+    #dock-search-trigger {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s ease, transform 0.3s var(--spring-ease);
+    }
+    .dock-search-form {
+      display: flex; align-items: center; gap: 6px; width: 100%; height: 100%;
+      padding: 0 8px 0 16px;
+      opacity: 0; pointer-events: none; transform: translateX(12px);
+      transition: opacity 0.26s ease 0.08s, transform 0.36s var(--spring-ease) 0.06s;
+    }
+    .dock-search-form input {
+      flex: 1; min-width: 0; height: 100%; font-size: 14px; color: var(--ink);
+    }
+    .dock-search-form input::placeholder { color: var(--muted); }
+    .dock-search-form input::-webkit-search-cancel-button { display: none; }
+
+    /* Expanded State Morph */
+    .dock-row.search-expanded .dock-nav-wrap {
+      flex: 0 0 50px; width: 50px; max-width: 50px; height: 50px;
+    }
+    .dock-row.search-expanded .dock-nav {
+      opacity: 0; pointer-events: none; transform: scale(0.85);
+    }
+    .dock-row.search-expanded .dock-logo-btn {
+      opacity: 1; pointer-events: auto; transform: scale(1);
+    }
+    .dock-row.search-expanded .dock-search-pill {
+      flex: 1 1 auto; width: auto;
+    }
+    .dock-row.search-expanded #dock-search-trigger {
+      opacity: 0; pointer-events: none; transform: scale(0.6);
+    }
+    .dock-row.search-expanded .dock-search-form {
+      opacity: 1; pointer-events: auto; transform: translateX(0);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--blue); color: #ffffff; font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.18s var(--spring-ease), filter 0.16s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-primary:active { transform: scale(0.94); }
+    .btn-soft {
+      padding: 8px 13px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border);
+      font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.16s ease, transform 0.18s var(--spring-ease);
+    }
+    .btn-soft:hover { background: rgba(255, 255, 255, 0.14); }
+    .btn-soft:active { transform: scale(0.94); }
+    .btn-soft.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+
+    /* ============================================================
+       6. WATCH OVERLAY & BLUE AUDIO-REACTIVE MOUNTAIN BAR
+       ============================================================ */
+    #watch-overlay {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(0, 0, 0, 0.97); backdrop-filter: blur(26px);
+      overflow-y: auto; padding: 14px 14px 56px;
+      opacity: 0; pointer-events: none; transform: translateY(28px);
+      transition: opacity 0.32s var(--spring-ease), transform 0.4s var(--spring-ease);
+    }
+    #watch-overlay.open {
+      opacity: 1; pointer-events: auto; transform: translateY(0);
+    }
+    .watch-layout {
+      max-width: 1340px; margin: 0 auto;
+      display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px;
+    }
+    @media (max-width: 980px) { .watch-layout { grid-template-columns: 1fr; } }
+
+    .player-stage {
+      width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden;
+      background: #000000; border: 1px solid var(--border); position: relative;
+      user-select: none;
+    }
+    #player-host { width: 100%; height: 100%; position: relative; }
+    #player-host iframe, #player-host video, #player-host canvas.studio-vid {
+      width: 100%; height: 100%; border: 0; display: block; background: #000;
+    }
+
+    .azr-controls {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+      padding: 28px 14px 10px;
+      background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 48%, rgba(0, 0, 0, 0.95) 100%);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .mountain-seek-wrap {
+      position: relative; width: 100%; height: 40px;
+      display: flex; align-items: flex-end; cursor: pointer; touch-action: none;
+    }
+    #mountain-canvas {
+      position: absolute; left: 0; bottom: 3px; width: 100%; height: 36px;
+      pointer-events: none; display: block;
+    }
+    .seek-track {
+      position: relative; width: 100%; height: 4px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16); overflow: visible;
+    }
+    .seek-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0a84ff, #38bdf8);
+      box-shadow: 0 0 12px rgba(10, 132, 255, 0.85);
+    }
+    #sb-markers { position: absolute; inset: 0; pointer-events: none; }
+    .sb-seg { position: absolute; top: 0; bottom: 0; border-radius: 999px; opacity: 0.9; }
+    .seek-thumb {
+      position: absolute; top: 50%; left: 0%;
+      width: 13px; height: 13px; border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      background: #ffffff; border: 2.5px solid #0a84ff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.95);
+      transition: transform 0.16s var(--spring-ease);
+    }
+    .mountain-seek-wrap:hover .seek-thumb,
+    .mountain-seek-wrap.dragging .seek-thumb { transform: translate(-50%, -50%) scale(1.25); }
+    .seek-tooltip {
+      position: absolute; bottom: 42px; left: 0; transform: translateX(-50%);
+      padding: 3px 8px; border-radius: 7px;
+      background: rgba(8, 10, 18, 0.94); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #ffffff; font-size: 11px; font-weight: 700; pointer-events: none;
+      opacity: 0; transition: opacity 0.14s ease; white-space: nowrap;
+    }
+    .mountain-seek-wrap:hover .seek-tooltip,
+    .mountain-seek-wrap.dragging .seek-tooltip { opacity: 1; }
+
+    .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .ctrl-group { display: flex; align-items: center; gap: 6px; }
+    .ctrl-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #f5f5f7; transition: background 0.14s ease;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .ctrl-time { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, 0.85); font-variant-numeric: tabular-nums; margin-inline: 4px; }
+    .vol-slider { width: 64px; accent-color: var(--blue); cursor: pointer; }
+
+    .engine-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .eng-btn {
+      padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.07); color: var(--muted); border: 1px solid var(--border);
+      transition: all 0.2s var(--spring-ease);
+    }
+    .eng-btn.active { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+
+    #fx-panel { display: none; margin-top: 12px; padding: 14px; border-radius: 16px; }
+    #fx-panel.open { display: block; animation: viewFadeIn 0.25s var(--spring-ease); }
+
+    .comment-card { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+
+    /* Draggable Mini Player */
+    #mini-player {
+      position: fixed; bottom: 88px; right: 16px; z-index: 75;
+      width: min(320px, 82vw); border-radius: 16px; overflow: hidden;
+      display: none; flex-direction: column;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78); touch-action: none;
+    }
+    #mini-player.show { display: flex; animation: viewFadeIn 0.28s var(--spring-ease); }
+    .mini-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; background: #0c0c10; cursor: grab; font-size: 11.5px; font-weight: 600;
+    }
+    #mini-host { width: 100%; aspect-ratio: 16 / 9; background: #000; }
+
+    /* Modals with Smooth Spring Transitions */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(14px);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.26s var(--spring-ease);
+    }
+    .modal-bg.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: min(560px, 100%); max-height: 86vh; overflow-y: auto; border-radius: 22px; padding: 18px;
+      transform: scale(0.94) translateY(14px);
+      transition: transform 0.34s var(--spring-ease);
+    }
+    .modal-bg.open .modal-card { transform: scale(1) translateY(0); }
+
+    .group-card {
+      background: rgba(255, 255, 255, 0.035); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    }
+    .row-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+    .inp {
+      width: 100%; height: 36px; padding: 0 12px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07); border: 1px solid var(--border);
+      font-size: 13px; color: var(--ink);
+    }
+    .inp option { background: #121216; color: #ffffff; }
+    .switch {
+      width: 44px; height: 26px; border-radius: 999px; background: rgba(255, 255, 255, 0.16);
+      position: relative; transition: background 0.24s var(--spring-ease); flex-shrink: 0;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: #ffffff; transition: transform 0.26s var(--spring-ease);
+    }
+    .switch.on { background: var(--blue); }
+    .switch.on::after { transform: translateX(18px); }
+
+    #toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      z-index: 150; padding: 9px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.26s var(--spring-ease);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <canvas id="ambient-canvas"></canvas>
+
+  <!-- ============================================================
+       INTRO SPLASH (Exact 5-Stroke User "A" Logo + Zero-Freeze Failsafe)
+       ============================================================ -->
+  <div id="splash" onclick="this.style.display='none'">
+    <svg class="splash-svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 12 74 L 53 30" />
+      <path d="M 53 30 Q 60 41 67 51" />
+      <path d="M 69 59 Q 79 69 89 79" />
+      <path d="M 12 38 Q 45 34 72 33 Q 85 34 95 36" />
+      <path d="M 19 49 Q 45 44 68 44 Q 84 44 97 46" />
+    </svg>
+    <div class="splash-word">AZRTUBE</div>
+  </div>
+  <script>
+    setTimeout(() => {
+      const s = document.getElementById('splash');
+      if (s) {
+        s.style.opacity = '0';
+        s.style.pointerEvents = 'none';
+        setTimeout(() => s.remove(), 350);
+      }
+    }, 1150);
+  </script>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button id="brand-btn" class="brand-btn" title="Double-click to replay intro">
+        <div id="hdr-logo-badge" class="logo-badge logo-shape-squircle"></div>
+        <span class="brand-name">AZRTUBE</span>
+      </button>
+
+      <div class="hdr-actions">
+        <div id="mode-toggle" class="mode-pill glass" role="button" tabindex="0" title="Switch Visual Mode">
+          <span id="opt-classic" class="mode-opt">Classic</span>
+          <span id="opt-glass" class="mode-opt active">Liquid Glass</span>
+        </div>
+
+        <button id="btn-weather" class="pill-btn glass" title="Weather">
+          <span id="w-ico"></span>
+          <span id="w-temp">--°</span>
+          <span id="w-city" class="hide-xs" style="color:var(--muted);font-weight:500;">Baku</span>
+        </button>
+
+        <button id="btn-open-settings" class="icon-btn glass" title="Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <button id="btn-open-profile" class="icon-btn glass" title="Account" style="font-weight:700;font-size:12px;">A</button>
+      </div>
+    </div>
+
+    <!-- Spring-Physics Category Bar -->
+    <div class="cat-wrap">
+      <div id="cat-rail" class="cat-rail glass">
+        <div id="cat-indicator" class="cat-indicator"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <div id="search-strip" class="search-strip glass">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="search-strip-txt" style="font-weight:600;"></span>
+        <span id="search-src-badge" class="src-badge">Live</span>
+      </div>
+      <button id="btn-clear-search" class="btn-soft" style="padding:5px 11px;font-size:11.5px;" data-i18n="clear">Clear</button>
+    </div>
+
+    <section id="view-home" class="view-section">
+      <div id="home-grid" class="video-grid"></div>
+    </section>
+
+    <section id="view-shorts" class="view-section" style="display:none;">
+      <div id="shorts-feed" class="shorts-feed"></div>
+    </section>
+
+    <section id="view-subs" class="view-section" style="display:none;">
+      <div id="subs-grid" class="video-grid"></div>
+    </section>
+
+    <section id="view-lib" class="view-section" style="display:none;">
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <button class="btn-soft active" data-lib="history" data-i18n="history">History</button>
+        <button class="btn-soft" data-lib="likes" data-i18n="liked">Liked</button>
+        <button class="btn-soft" data-lib="watchlater" data-i18n="watchLater">Watch Later</button>
+      </div>
+      <div id="lib-grid" class="video-grid"></div>
+    </section>
+  </main>
+
+  <!-- Floating 4-Tab Dock + Isolated Expandable Bottom Search Bar -->
+  <div class="dock-shell">
+    <div id="search-suggestions" class="search-suggestions glass"></div>
+
+    <div id="dock-row" class="dock-row">
+      <!-- Left Morphing Container: 4-Tab Dock <-> 50px Circular "A" Logo -->
+      <div class="dock-nav-wrap glass">
+        <button id="dock-logo-btn" class="dock-logo-btn" title="Close Search">
+          <div id="dock-logo-badge" class="logo-badge logo-shape-circle" style="width:38px;height:38px;border:none;"></div>
+        </button>
+
+        <nav id="dock-nav" class="dock-nav">
+          <div id="dock-indicator" class="dock-indicator"></div>
+          <button class="dock-btn active" data-tab="home">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+            <span data-i18n="home">Home</span>
+          </button>
+          <button class="dock-btn" data-tab="shorts">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><polygon points="10 9 15 12 10 15" fill="currentColor" stroke="none"/></svg>
+            <span data-i18n="shorts">Shorts</span>
+          </button>
+          <button class="dock-btn" data-tab="subs">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M6 10h12M4 14h16v6H4z"/></svg>
+            <span data-i18n="subs">Subs</span>
+          </button>
+          <button class="dock-btn" data-tab="lib">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span data-i18n="library">Library</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right Separate Sibling: Expanding Search Button / Bar -->
+      <div id="dock-search-pill" class="dock-search-pill glass">
+        <button id="dock-search-trigger" type="button" title="Search YouTube">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        </button>
+
+        <form id="dock-search-form" class="dock-search-form" autocomplete="off">
+          <input id="bottomSearchInput" type="search" data-i18n-ph="searchPh" placeholder="Search all of YouTube or paste URL..." />
+          <button id="btn-search-clear-inp" type="button" class="ctrl-btn" style="display:none;width:28px;height:28px;" title="Clear">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+          <button type="submit" class="btn-primary" style="width:36px;height:36px;padding:0;flex-shrink:0;" title="Search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watch Overlay -->
+  <div id="watch-overlay">
+    <div style="max-width:1340px;margin:0 auto 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <button id="btn-watch-mini" class="btn-soft">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <span data-i18n="miniPlayer">Mini-Player</span>
+      </button>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-toggle-fx" class="btn-soft">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+          Audio FX Studio
+        </button>
+        <button id="btn-watch-close" class="btn-soft">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span data-i18n="close">Close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="watch-layout">
+      <div>
+        <div id="player-stage" class="player-stage">
+          <div id="player-host"></div>
+
+          <div class="azr-controls">
+            <div id="mountain-seek" class="mountain-seek-wrap">
+              <canvas id="mountain-canvas"></canvas>
+              <div id="seek-tooltip" class="seek-tooltip">0:00</div>
+              <div class="seek-track">
+                <div id="seek-fill" class="seek-fill"></div>
+                <div id="sb-markers"></div>
+                <div id="seek-thumb" class="seek-thumb"></div>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <div class="ctrl-group">
+                <button id="ctrl-play" class="ctrl-btn" title="Play / Pause"></button>
+                <button id="ctrl-mute" class="ctrl-btn" title="Mute"></button>
+                <input id="ctrl-vol" class="vol-slider" type="range" min="0" max="1" step="0.02" value="1" />
+                <span id="ctrl-time" class="ctrl-time">0:00 / 0:00</span>
+              </div>
+              <div class="ctrl-group">
+                <button id="ctrl-fs" class="ctrl-btn" title="Fullscreen">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="engine-bar">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="eng-btn active" data-eng="direct" title="Sunucu/Piped üzerinden doğrudan MP4/HLS akış linki — reklamsız HTML5">Akış Linki • Reklamsız</button>
+            <button class="eng-btn" data-eng="standard">YouTube Embed</button>
+            <button class="eng-btn" data-eng="nocookie">NoCookie</button>
+            <button class="eng-btn" data-eng="studio">Audio FX / Local</button>
+            <button id="btn-sb-toggle" class="eng-btn active" title="SponsorBlock: sponsor/intro/outro/self-promo segmentlerini akışta otomatik atla">Reklam Atla: Açık</button>
+          </div>
+          <span id="eng-status" style="font-size:11.5px;color:var(--muted);">Ready</span>
+        </div>
+
+        <!-- Audio FX Studio Drawer -->
+        <div id="fx-panel" class="glass">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div style="font-size:13px;font-weight:700;">Web Audio FX Studio</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btn-fx-demo" class="btn-primary" style="padding:5px 11px;font-size:11.5px;">Launch Synth Demo</button>
+              <label class="btn-soft" style="padding:5px 11px;font-size:11.5px;cursor:pointer;">Load .mp4/.mp3 <input id="fx-file-inp" type="file" accept="audio/*,video/*" style="display:none;" /></label>
+              <button id="btn-fx-reset" class="btn-soft" style="padding:5px 11px;font-size:11.5px;">Reset</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="btn-soft fx-preset active" data-preset="normal" style="padding:5px 11px;font-size:11.5px;">Normal</button>
+            <button class="btn-soft fx-preset" data-preset="slowed" style="padding:5px 11px;font-size:11.5px;">Slowed + Reverb</button>
+            <button class="btn-soft fx-preset" data-preset="nightcore" style="padding:5px 11px;font-size:11.5px;">Nightcore</button>
+            <button class="btn-soft fx-preset" data-preset="bass" style="padding:5px 11px;font-size:11.5px;">Bass Boost</button>
+            <button class="btn-soft fx-preset" data-preset="8d" style="padding:5px 11px;font-size:11.5px;">8D Spatial Audio</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;font-size:11.5px;margin-bottom:10px;">
+            <label>Speed/Pitch (<span id="fx-spd-v">1.00</span>x)<input id="fx-speed" type="range" min="0.5" max="2" step="0.05" value="1" style="width:100%;accent-color:var(--blue);" /></label>
+            <label>Volume Boost (<span id="fx-vol-v">100</span>%)<input id="fx-vol" type="range" min="0" max="200" step="5" value="100" style="width:100%;accent-color:var(--blue);" /></label>
+            <label>Reverb (<span id="fx-rev-v">0</span>%)<input id="fx-reverb" type="range" min="0" max="100" step="2" value="0" style="width:100%;accent-color:var(--blue);" /></label>
+            <label>Bass Boost (<span id="fx-bass-v">0</span>dB)<input id="fx-bass" type="range" min="0" max="18" step="1" value="0" style="width:100%;accent-color:var(--blue);" /></label>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center;font-size:11px;">
+            <label>60Hz<input class="eq-band" data-band="0" type="range" min="-12" max="12" value="0" style="width:100%;accent-color:var(--blue);" /></label>
+            <label>230Hz<input class="eq-band" data-band="1" type="range" min="-12" max="12" value="0" style="width:100%;accent-color:var(--blue);" /></label>
+            <label>910Hz<input class="eq-band" data-band="2" type="range" min="-12" max="12" value="0" style="width:100%;accent-color:var(--blue);" /></label>
+            <label>3.6kHz<input class="eq-band" data-band="3" type="range" min="-12" max="12" value="0" style="width:100%;accent-color:var(--blue);" /></label>
+            <label>14kHz<input class="eq-band" data-band="4" type="range" min="-12" max="12" value="0" style="width:100%;accent-color:var(--blue);" /></label>
+          </div>
+        </div>
+
+        <h1 id="w-title" style="font-size:18px;font-weight:700;margin-top:14px;line-height:1.35;"></h1>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div id="w-ch-av" class="v-av" style="width:40px;height:40px;">A</div>
+            <div>
+              <div id="w-ch-name" style="font-size:14px;font-weight:700;"></div>
+              <div id="w-meta-sub" style="font-size:12px;color:var(--muted);"></div>
+            </div>
+            <button id="btn-sub" class="btn-primary" style="margin-inline-start:6px;" data-i18n="subscribe">Subscribe</button>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btn-like" class="btn-soft">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+              <span id="like-cnt">0</span>
+            </button>
+            <button id="btn-dislike" class="btn-soft">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
+              <span id="dislike-cnt">0</span>
+            </button>
+            <button id="btn-share" class="btn-soft">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Share
+            </button>
+            <button id="btn-save-wl" class="btn-soft">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span data-i18n="watchLater">Watch Later</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-top:22px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;"><span data-i18n="comments">Comments</span> (<span id="cmt-count">0</span>)</div>
+          <div id="cmt-list"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:10px;" data-i18n="upNext">Up Next</div>
+        <div id="up-next-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Draggable Mini-Player -->
+  <div id="mini-player" class="glass">
+    <div id="mini-head" class="mini-head">
+      <span id="mini-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;"></span>
+      <button id="mini-expand" class="ctrl-btn" style="width:24px;height:24px;" title="Expand">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+      <button id="mini-close" class="ctrl-btn" style="width:24px;height:24px;" title="Close">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="mini-host"></div>
+  </div>
+
+  <!-- Weather Modal -->
+  <div id="weather-modal" class="modal-bg">
+    <div class="modal-card glass" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="font-size:16px;font-weight:700;" data-i18n="weather">Weather</h2>
+        <button class="btn-soft" data-close-modal="weather-modal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="weather-detail" class="group-card" style="text-align:center;padding:18px;"></div>
+      <form id="weather-search-form" style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="weather-city-inp" class="inp" type="text" placeholder="City name..." />
+        <button type="submit" class="btn-primary">Go</button>
+      </form>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-geo-weather" class="btn-soft" style="flex:1;">Use Location</button>
+        <button id="btn-unit-toggle" class="btn-soft" style="flex:1;">°C / °F</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-bg">
+    <div class="modal-card glass">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="font-size:16px;font-weight:700;" data-i18n="settings">Settings</h2>
+        <button class="btn-soft" data-close-modal="settings-modal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="group-card">
+        <div class="row-item">
+          <span style="font-size:13px;font-weight:600;">Liquid Glass (iOS 27)</span>
+          <button id="sw-glass" class="switch on"></button>
+        </div>
+        <div class="row-item">
+          <span style="font-size:13px;font-weight:600;" data-i18n="language">Language</span>
+          <select id="set-lang" class="inp" style="width:170px;"></select>
+        </div>
+        <div class="row-item">
+          <span style="font-size:13px;font-weight:600;">Trending Region</span>
+          <select id="set-region" class="inp" style="width:170px;">
+            <option value="US">Global / US</option>
+            <option value="AZ">Azerbaijan (AZ)</option>
+            <option value="TR">Turkey (TR)</option>
+            <option value="GB">United Kingdom (GB)</option>
+            <option value="DE">Germany (DE)</option>
+            <option value="RU">Russia (RU)</option>
+            <option value="JP">Japan (JP)</option>
+          </select>
+        </div>
+        <div class="row-item">
+          <span style="font-size:13px;font-weight:600;">Holiday Canvas Effect</span>
+          <select id="set-holiday" class="inp" style="width:170px;">
+            <option value="none">Off (Clean OLED)</option>
+            <option value="snow">Winter Snow</option>
+            <option value="novruz">Novruz Sparks</option>
+            <option value="sakura">Sakura Petals</option>
+            <option value="stars">Deep Space</option>
+          </select>
+        </div>
+        <div class="row-item">
+          <span style="font-size:12.5px;">Custom Background Color</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-bg-reset" class="btn-soft" style="padding:4px 9px;font-size:11px;">OLED Black</button>
+            <input id="set-bg-color" type="color" value="#000000" style="width:42px;height:28px;border-radius:8px;cursor:pointer;" />
+          </div>
+        </div>
+      </div>
+
+      <div class="group-card">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Branding & Logo</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn-soft logo-shp-btn" data-shp="squircle">Squircle</button>
+          <button class="btn-soft logo-shp-btn" data-shp="circle">Circle</button>
+          <button class="btn-soft logo-shp-btn" data-shp="square">Square</button>
+          <button class="btn-soft logo-shp-btn" data-shp="rounded">Rounded</button>
+          <button class="btn-soft logo-shp-btn" data-shp="raw">Raw</button>
+        </div>
+        <div class="row-item">
+          <span style="font-size:12.5px;">Logo Background</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-logo-reset" class="btn-soft" style="padding:4px 9px;font-size:11px;">Pure Black</button>
+            <input id="set-logo-color" type="color" value="#000000" style="width:42px;height:28px;border-radius:8px;cursor:pointer;" />
+          </div>
+        </div>
+        <div class="row-item">
+          <label class="btn-soft" style="cursor:pointer;font-size:12px;">Upload Custom Logo (PNG/JPG) <input id="set-logo-file" type="file" accept="image/*" style="display:none;" /></label>
+          <button id="btn-clear-logo" class="btn-soft" style="font-size:12px;">Use Original SVG</button>
+        </div>
+      </div>
+
+      <div class="group-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:13px;font-weight:700;">All-YouTube Live Engine</span>
+          <span id="srv-status-pill" class="src-badge">Checking...</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input id="set-yt-key" class="inp" type="password" placeholder="YouTube Data API v3 Key (AIzaSy...)" />
+          <button id="btn-save-key" class="btn-primary">Save</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input id="set-srv-url" class="inp" type="url" placeholder="Local Engine URL (http://localhost:8765)" />
+          <button id="btn-save-srv" class="btn-soft">Test</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btn-dl-srv" class="btn-soft" style="font-size:11.5px;">Download server.py</button>
+          <button id="btn-dl-req" class="btn-soft" style="font-size:11.5px;">Download requirements.txt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Modal -->
+  <div id="profile-modal" class="modal-bg">
+    <div class="modal-card glass" style="max-width:420px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="font-size:16px;font-weight:700;">Account</h2>
+        <button class="btn-soft" data-close-modal="profile-modal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="group-card">
+        <input id="acc-name-inp" class="inp" type="text" placeholder="Display Name" style="margin-bottom:8px;" />
+        <input id="acc-av-inp" class="inp" type="url" placeholder="Google Profile Photo URL..." style="margin-bottom:8px;" />
+        <div style="display:flex;gap:8px;">
+          <button id="btn-save-acc" class="btn-primary" style="flex:1;">Save</button>
+          <label class="btn-soft" style="cursor:pointer;">Upload <input id="acc-av-file" type="file" accept="image/*" style="display:none;" /></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="glass"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. SAFE STORAGE WRAPPER (Zero Sandbox SecurityError)
+      // ============================================================
+      const memStore = new Map();
+      const safeStorage = {
+        get(k) { try { return window.localStorage.getItem(k); } catch (_) { return memStore.get(k) ?? null; } },
+        set(k, v) { try { window.localStorage.setItem(k, v); } catch (_) { memStore.set(k, v); } }
+      };
+
+      // ============================================================
+      // 2. USER'S EXACT 5-STROKE MINIMALIST "A" LOGO & FAVICON
+      // ============================================================
+      const EXACT_LOGO_SVG = (size = 24) => `
+        <svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 12 74 L 53 30" />
+          <path d="M 53 30 Q 60 41 67 51" />
+          <path d="M 69 59 Q 79 69 89 79" />
+          <path d="M 12 38 Q 45 34 72 33 Q 85 34 95 36" />
+          <path d="M 19 49 Q 45 44 68 44 Q 84 44 97 46" />
+        </svg>`;
+
+      function updateFavicon(bgHex, fgHex) {
+        try {
+          const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = bgHex || '#000000'; ctx.fillRect(0, 0, 64, 64);
+          ctx.strokeStyle = fgHex || '#ffffff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          const s = 0.64;
+          ctx.beginPath();
+          ctx.moveTo(12 * s, 74 * s); ctx.lineTo(53 * s, 30 * s);
+          ctx.moveTo(53 * s, 30 * s); ctx.quadraticCurveTo(60 * s, 41 * s, 67 * s, 51 * s);
+          ctx.moveTo(69 * s, 59 * s); ctx.quadraticCurveTo(79 * s, 69 * s, 89 * s, 79 * s);
+          ctx.moveTo(12 * s, 38 * s); ctx.quadraticCurveTo(45 * s, 34 * s, 72 * s, 33 * s); ctx.quadraticCurveTo(85 * s, 34 * s, 95 * s, 36 * s);
+          ctx.moveTo(19 * s, 49 * s); ctx.quadraticCurveTo(45 * s, 44 * s, 68 * s, 44 * s); ctx.quadraticCurveTo(84 * s, 44 * s, 97 * s, 46 * s);
+          ctx.stroke();
+          let link = document.querySelector("link[rel~='icon']");
+          if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+          link.href = c.toDataURL('image/png');
+        } catch (_) {}
+      }
+
+      // ============================================================
+      // 3. LANGUAGES, CATEGORIES & MASSIVE 64+ REAL YOUTUBE CATALOG
+      // ============================================================
+      const LANGS = {
+        en: { name: 'English', rtl: false, searchPh: 'Search all of YouTube or paste URL...', home: 'Home', shorts: 'Shorts', subs: 'Subs', library: 'Library', clear: 'Clear', settings: 'Settings', language: 'Language', weather: 'Weather', miniPlayer: 'Mini-Player', close: 'Close', subscribe: 'Subscribe', subscribed: 'Subscribed', watchLater: 'Watch Later', history: 'History', liked: 'Liked', comments: 'Comments', upNext: 'Up Next' },
+        az: { name: 'Azərbaycan', rtl: false, searchPh: 'Bütün YouTube-da axtar və ya link yapışdır...', home: 'Əsas', shorts: 'Shorts', subs: 'Abunələr', library: 'Kitabxana', clear: 'Təmizlə', settings: 'Parametrlər', language: 'Dil', weather: 'Hava', miniPlayer: 'Mini-Pleyer', close: 'Bağla', subscribe: 'Abunə ol', subscribed: 'Abunə olundu', watchLater: 'Sonra izlə', history: 'Tarixçə', liked: 'Bəyənilənlər', comments: 'Şərhlər', upNext: 'Növbəti' },
+        tr: { name: 'Türkçe', rtl: false, searchPh: 'Tüm YouTube\'da ara veya link yapıştır...', home: 'Ana Sayfa', shorts: 'Shorts', subs: 'Abonelik', library: 'Kitaplık', clear: 'Temizle', settings: 'Ayarlar', language: 'Dil', weather: 'Hava', miniPlayer: 'Mini Oynatıcı', close: 'Kapat', subscribe: 'Abone Ol', subscribed: 'Abone Olundu', watchLater: 'Daha Sonra', history: 'Geçmiş', liked: 'Beğenilenler', comments: 'Yorumlar', upNext: 'Sıradaki' },
+        ru: { name: 'Русский', rtl: false, searchPh: 'Поиск по всему YouTube или ссылка...', home: 'Главная', shorts: 'Shorts', subs: 'Подписки', library: 'Медиатека', clear: 'Очистить', settings: 'Настройки', language: 'Язык', weather: 'Погода', miniPlayer: 'Мини-плеер', close: 'Закрыть', subscribe: 'Подписаться', subscribed: 'Вы подписаны', watchLater: 'Позже', history: 'История', liked: 'Понравившиеся', comments: 'Комментарии', upNext: 'Далее' },
+        de: { name: 'Deutsch', rtl: false, searchPh: 'YouTube durchsuchen oder URL einfügen...', home: 'Start', shorts: 'Shorts', subs: 'Abos', library: 'Mediathek', clear: 'Löschen', settings: 'Einstellungen', language: 'Sprache', weather: 'Wetter', miniPlayer: 'Miniplayer', close: 'Schließen', subscribe: 'Abonnieren', subscribed: 'Abonniert', watchLater: 'Später', history: 'Verlauf', liked: 'Gefällt mir', comments: 'Kommentare', upNext: 'Nächste' },
+        fr: { name: 'Français', rtl: false, searchPh: 'Rechercher sur YouTube ou coller URL...', home: 'Accueil', shorts: 'Shorts', subs: 'Abos', library: 'Biblio', clear: 'Effacer', settings: 'Paramètres', language: 'Langue', weather: 'Météo', miniPlayer: 'Mini-lecteur', close: 'Fermer', subscribe: 'S\'abonner', subscribed: 'Abonné', watchLater: 'Plus tard', history: 'Historique', liked: 'Aimées', comments: 'Commentaires', upNext: 'Suivant' },
+        es: { name: 'Español', rtl: false, searchPh: 'Buscar en YouTube o pegar enlace...', home: 'Inicio', shorts: 'Shorts', subs: 'Suscrip.', library: 'Biblio', clear: 'Limpiar', settings: 'Ajustes', language: 'Idioma', weather: 'Clima', miniPlayer: 'Miniatura', close: 'Cerrar', subscribe: 'Suscribirse', subscribed: 'Suscrito', watchLater: 'Ver luego', history: 'Historial', liked: 'Me gusta', comments: 'Comentarios', upNext: 'Siguiente' },
+        ar: { name: 'العربية', rtl: true, searchPh: 'ابحث في يوتيوب أو الصق الرابط...', home: 'الرئيسية', shorts: 'شورتس', subs: 'الاشتراكات', library: 'المكتبة', clear: 'مسح', settings: 'الإعدادات', language: 'اللغة', weather: 'الطقس', miniPlayer: 'مشغل مصغر', close: 'إغلاق', subscribe: 'اشتراك', subscribed: 'مشترك', watchLater: 'لاحقاً', history: 'السجل', liked: 'أعجبني', comments: 'التعليقات', upNext: 'التالي' }
+      };
+
+      const CATEGORIES = ['All', 'Recommended', 'Trending', 'Music', 'Gaming', 'Tech', 'Azerbaijan', 'Coding', 'Cars', 'Science', 'Phonk', 'Live'];
+      const PIPED_MIRRORS = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.in.projectsegfau.lt'];
+      const INVIDIOUS_MIRRORS = ['https://inv.nadeko.net', 'https://yewtu.be', 'https://invidious.nerdvpn.de'];
+
+      const CATALOG = [
+        // Tech & Hardware
+        { id: '0e3GPea1Tyg', title: 'Next-Gen OLED Smartphones & Camera Comparison', channel: 'MKBHD', cat: 'Tech', views: '4.2M views', age: '2 wk ago', duration: '14:22', sec: 862, likes: 240000, dislikes: 3100 },
+        { id: 'v74_mf2MW0A', title: 'Ultra-Quiet Workstation & Custom PC Build', channel: 'Linus Tech Tips', cat: 'Tech', views: '3.6M views', age: '3 wk ago', duration: '18:05', sec: 1085, likes: 162000, dislikes: 2900 },
+        { id: 'M7lc1UVf-VE', title: 'Minimalist UI/UX & Laptop Hardware Review', channel: 'Dave2D', cat: 'Tech', views: '1.8M views', age: '2 wk ago', duration: '11:18', sec: 678, likes: 98000, dislikes: 1100 },
+        { id: 'ScMzIvxBSi4', title: '4K HDR Smartphone Video & Color Grading Test', channel: 'Peter McKinnon', cat: 'Tech', views: '2.5M views', age: '3 wk ago', duration: '10:02', sec: 602, likes: 156000, dislikes: 1600 },
+        { id: 'rrT6v5sOwJg', title: 'ThinkPad Engineering & Linux Hardware Deep Dive', channel: 'Linux Tech', cat: 'Tech', views: '1.4M views', age: '1 mo ago', duration: '16:40', sec: 1000, likes: 88000, dislikes: 900 },
+        { id: '5qap5aO4i9A', title: 'Apple vs Android Flagship Performance Benchmark', channel: 'Mrwhosetheboss', cat: 'Tech', views: '5.1M views', age: '1 wk ago', duration: '15:12', sec: 912, likes: 290000, dislikes: 4200 },
+        { id: 'fLexgOxsZu0', title: 'Studio Microphones & DAC Audio Hardware Test', channel: 'Sound Lab', cat: 'Tech', views: '1.1M views', age: '3 wk ago', duration: '11:20', sec: 680, likes: 64000, dislikes: 710 },
+        { id: 'C0DPdy98e4c', title: 'Spatial Audio & Lossless Codec Architecture', channel: 'Audio University', cat: 'Tech', views: '980K views', age: '1 wk ago', duration: '09:15', sec: 555, likes: 62000, dislikes: 540 },
+
+        // Azerbaijan & Baku
+        { id: 'YE7VzlLtp-4', title: 'Baku & Caspian Coastline — 4K HDR Night Aerials', channel: 'Azerbaijan 4K', cat: 'Azerbaijan', views: '1.4M views', age: '5 days ago', duration: '08:42', sec: 522, likes: 94000, dislikes: 700 },
+        { id: '3fumBcKC6RE', title: 'Baku City Circuit — Formula 1 Full Lap Telemetry', channel: 'Formula 1', cat: 'Azerbaijan', views: '6.1M views', age: '1 mo ago', duration: '06:55', sec: 415, likes: 280000, dislikes: 2100 },
+        { id: 'hY7m5jjJ9mM', title: 'Baku Old City (Icherisheher) & Boulevard 4K Walk', channel: 'Baku Walks', cat: 'Azerbaijan', views: '1.6M views', age: '1 wk ago', duration: '24:50', sec: 1490, likes: 89000, dislikes: 620 },
+        { id: 'kXYiU_JCYtU', title: 'Azerbaijani Mugham & Acoustic Tar Live Session', channel: 'Baku Acoustic', cat: 'Azerbaijan', views: '820K views', age: '2 wk ago', duration: '12:30', sec: 750, likes: 54000, dislikes: 310 },
+        { id: 'eVTXPUF4Oz4', title: 'Baku Metro Architecture & Underground Tour 4K', channel: 'Urban AZ', cat: 'Azerbaijan', views: '640K views', age: '3 wk ago', duration: '14:18', sec: 858, likes: 41000, dislikes: 290 },
+        { id: 'RgKAFK5djSk', title: 'Caucasus Peaks & Shahdag Winter Aerials 4K', channel: 'Caucasus 4K', cat: 'Azerbaijan', views: '1.2M views', age: '2 mo ago', duration: '09:15', sec: 555, likes: 72000, dislikes: 480 },
+
+        // Gaming & Roblox
+        { id: '2u6HTG8LuXQ', title: 'Next-Gen Game Mechanics & Level Design', channel: "Game Maker's Toolkit", cat: 'Gaming', views: '2.1M views', age: '2 wk ago', duration: '15:30', sec: 930, likes: 135000, dislikes: 1400 },
+        { id: 'bTqVqk7FSmY', title: 'Real-Time Ray Tracing & 4K 60fps Graphics', channel: 'Digital Foundry', cat: 'Gaming', views: '1.9M views', age: '1 wk ago', duration: '12:18', sec: 738, likes: 88000, dislikes: 1100 },
+        { id: 'e-ORhEE9VVg', title: 'CS2 Pro Highlights & Tactical Clutch Breakdown', channel: 'ESL Counter-Strike', cat: 'Gaming', views: '3.3M views', age: '4 days ago', duration: '11:04', sec: 664, likes: 142000, dislikes: 2400 },
+        { id: 'tgbNymZ7vqY', title: 'Roblox Studio Full Game Build Challenge (24h)', channel: 'Roblox Dev', cat: 'Gaming', views: '2.8M views', age: '6 days ago', duration: '18:22', sec: 1102, likes: 165000, dislikes: 2100 },
+        { id: '9bZkp7q19f0', title: 'Minecraft Hardcore Mega Base — 100 Days', channel: 'BlockCraft', cat: 'Gaming', views: '4.7M views', age: '2 wk ago', duration: '26:14', sec: 1574, likes: 240000, dislikes: 3100 },
+        { id: 'OPf0YbXqDm0', title: 'GTA Open-World Physics & AI Engine Analysis', channel: 'IGN', cat: 'Gaming', views: '3.9M views', age: '1 mo ago', duration: '13:45', sec: 825, likes: 178000, dislikes: 2800 },
+        { id: 'JGwWNGJdvx8', title: 'Competitive Aim & Frame-Time Optimization Guide', channel: 'Optimum', cat: 'Gaming', views: '1.5M views', age: '2 wk ago', duration: '10:38', sec: 638, likes: 92000, dislikes: 890 },
+        { id: '60ItHLz5WEA', title: 'Indie Game Engine Written From Scratch in C++', channel: 'The Cherno', cat: 'Gaming', views: '1.3M views', age: '3 wk ago', duration: '21:05', sec: 1265, likes: 84000, dislikes: 720 },
+
+        // Coding & CS
+        { id: 'NtfbWkxJTHw', title: 'AI Models & Next-Gen Chips in 100 Seconds', channel: 'Fireship', cat: 'Coding', views: '2.9M views', age: '1 wk ago', duration: '03:45', sec: 225, likes: 185000, dislikes: 1800 },
+        { id: 'Tn6-PIqc4UM', title: 'Modern Web Architecture in 100 Seconds', channel: 'Fireship', cat: 'Coding', views: '3.1M views', age: '1 mo ago', duration: '02:30', sec: 150, likes: 145000, dislikes: 1200 },
+        { id: '8mAITcNt710', title: 'Harvard CS50 — Full Computer Science Course', channel: 'freeCodeCamp', cat: 'Coding', views: '11M views', age: '4 mo ago', duration: '58:00', sec: 3480, likes: 490000, dislikes: 4100 },
+        { id: 'ysz5S6PUM-U', title: 'iOS 27 Glassmorphism & Spring Physics in CSS/JS', channel: 'DesignCourse', cat: 'Coding', views: '1.2M views', age: '4 days ago', duration: '13:40', sec: 820, likes: 74000, dislikes: 890 },
+        { id: 'jNQXAC9IVRw', title: 'How Digital Video Compression Actually Works', channel: 'Computerphile', cat: 'Coding', views: '2.4M views', age: '3 wk ago', duration: '14:55', sec: 895, likes: 132000, dislikes: 1100 },
+        { id: 'rfscVS0vtbw', title: 'Python Systems Programming & Automation Mastery', channel: 'Tech With Tim', cat: 'Coding', views: '4.5M views', age: '2 mo ago', duration: '28:12', sec: 1692, likes: 210000, dislikes: 2300 },
+        { id: 'vLnPwxZdW4Y', title: 'C++ Memory Management & Reverse Engineering', channel: 'Low Level Learning', cat: 'Coding', views: '1.7M views', age: '2 wk ago', duration: '17:30', sec: 1050, likes: 112000, dislikes: 940 },
+        { id: 'W6NZfCO5SIk', title: 'Building a Zero-Dependency Browser Engine', channel: 'Tsoding', cat: 'Coding', views: '920K views', age: '1 wk ago', duration: '22:15', sec: 1335, likes: 68000, dislikes: 420 },
+
+        // Music
+        { id: 'DWcJFNfaw9c', title: 'Deep Night Piano & Rain — 4K Ambience', channel: 'Lofi Girl', cat: 'Music', views: '5.4M views', age: '1 mo ago', duration: '45:00', sec: 2700, likes: 220000, dislikes: 1400 },
+        { id: 'dQw4w9WgXcQ', title: 'Classic Synthpop Remastered — 4K 60fps', channel: 'Archive Music', cat: 'Music', views: '1.5B views', age: 'Classic', duration: '03:33', sec: 213, likes: 17000000, dislikes: 420000 },
+        { id: 'fJ9rUzIMcZQ', title: 'Live Acoustic Studio Session — Unplugged', channel: 'Tiny Desk', cat: 'Music', views: '8.9M views', age: '2 mo ago', duration: '16:20', sec: 980, likes: 410000, dislikes: 3900 },
+        { id: 'kJQP7kiw5Fk', title: 'Midnight Electronic & Melodic House Mix', channel: 'Cercle', cat: 'Music', views: '6.4M views', age: '3 wk ago', duration: '52:10', sec: 3130, likes: 320000, dislikes: 2400 },
+        { id: 'YQHsXMglC9A', title: 'Orchestral Cinema Soundtrack Live in Concert', channel: 'Symphony Live', cat: 'Music', views: '4.1M views', age: '1 mo ago', duration: '14:48', sec: 888, likes: 195000, dislikes: 1700 },
+        { id: 'hT_nvWreIhg', title: 'Analog Synthesizer Jam — Modular Ambient', channel: 'Synth Lab', cat: 'Music', views: '1.3M views', age: '2 wk ago', duration: '11:05', sec: 665, likes: 78000, dislikes: 520 },
+
+        // Phonk & Slowed
+        { id: 'pRpeEdMmmQ0', title: 'NIGHT DRIVE PHONK MIX — Slowed + Reverb 4K', channel: 'Phonk House', cat: 'Phonk', views: '7.8M views', age: '2 wk ago', duration: '34:15', sec: 2055, likes: 380000, dislikes: 3100 },
+        { id: 'SlPhMPnQ58k', title: 'Baku Midnight Drift — Brazilian & Drift Phonk', channel: 'Drift Audio', cat: 'Phonk', views: '3.2M views', age: '1 wk ago', duration: '22:40', sec: 1360, likes: 164000, dislikes: 1400 },
+        { id: '2Vv-BfVoq4g', title: 'Atmospheric Slowed + Reverb Bass Mix', channel: 'Slowed Vault', cat: 'Phonk', views: '4.9M views', age: '3 wk ago', duration: '28:12', sec: 1692, likes: 215000, dislikes: 1900 },
+        { id: 'CevxZvSJLk8', title: 'Aggressive Gym Phonk & Memphic Cowbell Mix', channel: 'Iron Phonk', cat: 'Phonk', views: '6.1M views', age: '1 mo ago', duration: '31:00', sec: 1860, likes: 290000, dislikes: 2200 },
+        { id: '09R8_2nJtjg', title: 'Cyberpunk Dark Synth & Phonk — Rainy Night', channel: 'Neon Bass', cat: 'Phonk', views: '2.7M views', age: '5 days ago', duration: '19:45', sec: 1185, likes: 142000, dislikes: 980 },
+        { id: 'uelHwf8o7_U', title: 'Deep 808 Bass Test — Car Audio Phonk', channel: 'Subwoofer Lab', cat: 'Phonk', views: '3.5M views', age: '2 wk ago', duration: '15:20', sec: 920, likes: 175000, dislikes: 1500 },
+
+        // Science & Space
+        { id: 'aircAruvnKk', title: 'But What Is a Neural Network? Deep Learning', channel: '3Blue1Brown', cat: 'Science', views: '6.8M views', age: '3 mo ago', duration: '19:13', sec: 1153, likes: 410000, dislikes: 3200 },
+        { id: 'pTn6Ewhb27k', title: 'Why No One Has Measured The Speed Of Light', channel: 'Veritasium', cat: 'Science', views: '9.4M views', age: '2 mo ago', duration: '21:11', sec: 1271, likes: 490000, dislikes: 5100 },
+        { id: 'QsBT5EQt348', title: 'The Largest Black Holes in the Universe', channel: 'Kurzgesagt', cat: 'Science', views: '7.1M views', age: '1 mo ago', duration: '11:42', sec: 702, likes: 390000, dislikes: 3800 },
+        { id: 'GoW8Tf7hTGA', title: 'James Webb Space Telescope Deep Field 4K', channel: 'NASA Goddard', cat: 'Science', views: '4.3M views', age: '2 wk ago', duration: '10:25', sec: 625, likes: 210000, dislikes: 1900 },
+        { id: 'uD4izuDMUQA', title: 'Timelapse of the Future: A Journey to the End', channel: 'melodysheep', cat: 'Science', views: '14M views', age: '5 mo ago', duration: '29:21', sec: 1761, likes: 740000, dislikes: 6200 },
+        { id: 'bHIhgxav9LY', title: 'Quantum Computing Explained Visually', channel: 'Veritasium', cat: 'Science', views: '5.6M views', age: '1 mo ago', duration: '18:34', sec: 1114, likes: 280000, dislikes: 2900 },
+
+        // Cars & Sports
+        { id: 'EngW7tLk6R8', title: 'Inside a Formula 1 Wind Tunnel — Aerodynamics', channel: 'Driver61', cat: 'Cars', views: '2.7M views', age: '2 wk ago', duration: '12:48', sec: 768, likes: 148000, dislikes: 1300 },
+        { id: 'IODxDxX7oi4', title: 'Vertical Jump & Explosive Strength Science', channel: 'Athlean-X', cat: 'Cars', views: '4.9M views', age: '3 mo ago', duration: '09:42', sec: 582, likes: 260000, dislikes: 3200 },
+        { id: 'LXb3EKWsInQ', title: 'VW Golf R vs Porsche Track Telemetry 4K', channel: 'AutoTopNL', cat: 'Cars', views: '3.1M views', age: '1 wk ago', duration: '11:15', sec: 675, likes: 152000, dislikes: 1800 },
+        { id: 'aqz-KE-bpKQ', title: 'World Armwrestling Championship Top Matches', channel: 'East vs West', cat: 'Cars', views: '2.2M views', age: '2 wk ago', duration: '16:10', sec: 970, likes: 118000, dislikes: 1100 },
+        { id: '3JZ_D3ELwOQ', title: 'Electric Hypercar 0-300 km/h Autobahn Run', channel: 'Carwow', cat: 'Cars', views: '5.8M views', age: '3 wk ago', duration: '14:02', sec: 842, likes: 295000, dislikes: 3400 },
+        { id: 'nfWlot6h_JM', title: 'Nürburgring Nordschleife Record Onboard 4K', channel: 'Track Day', cat: 'Cars', views: '3.4M views', age: '1 mo ago', duration: '07:22', sec: 442, likes: 184000, dislikes: 1400 },
+
+        // Live & Trending
+        { id: 'jfKfPfyJRdk', title: 'lofi hip hop radio — beats to relax/study to', channel: 'Lofi Girl', cat: 'Live', views: '42K watching', age: 'Live', duration: 'LIVE', sec: 3600, isLive: true, likes: 890000, dislikes: 7200 },
+        { id: '4xDzrJKXOOY', title: 'synthwave radio — beats to chill/game to', channel: 'Lofi Girl', cat: 'Live', views: '18K watching', age: 'Live', duration: 'LIVE', sec: 3600, isLive: true, likes: 420000, dislikes: 2900 },
+        { id: '21X5lGlDOfg', title: 'NASA Live — Earth From International Space Station 4K', channel: 'NASA', cat: 'Live', views: '16K watching', age: 'Live', duration: 'LIVE', sec: 3600, isLive: true, likes: 510000, dislikes: 6400 },
+        { id: '7NOSDKb0HlU', title: 'Chillhop Radio — jazzy & lofi hip hop beats', channel: 'Chillhop Music', cat: 'Live', views: '9.4K watching', age: 'Live', duration: 'LIVE', sec: 3600, isLive: true, likes: 310000, dislikes: 2100 },
+        { id: 'rUxyKA_-grg', title: 'lofi hip hop radio — beats to sleep/chill to', channel: 'Lofi Girl', cat: 'Live', views: '11K watching', age: 'Live', duration: 'LIVE', sec: 3600, isLive: true, likes: 270000, dislikes: 1800 },
+        { id: '5yx6BWlEVcY', title: 'Tokyo Shibuya Crossing Live 4K Stream', channel: 'Japan Live', cat: 'Live', views: '8.2K watching', age: 'Live', duration: 'LIVE', sec: 3600, isLive: true, likes: 195000, dislikes: 1400 },
+        { id: 'L_jWHffIx5E', title: 'Costa Rica Wildlife in 4K 60fps HDR OLED', channel: 'Jacob + Katie Schwarz', cat: 'Trending', views: '12M views', age: '2 mo ago', duration: '05:13', sec: 313, likes: 620000, dislikes: 7400 },
+        { id: 'fRh_vgS2dFE', title: 'Big Buck Bunny 4K 60fps — Open Source Cinema', channel: 'Blender', cat: 'Trending', views: '15M views', age: '4 mo ago', duration: '10:34', sec: 634, likes: 430000, dislikes: 5200 },
+        { id: 'pt8VYOfr8To', title: 'Iceland Glacial Rivers & Volcanoes 8K HDR', channel: 'Earth 8K', cat: 'Trending', views: '4.6M views', age: '3 wk ago', duration: '12:08', sec: 728, likes: 235000, dislikes: 1900 },
+        { id: 'RBumgq5yVrA', title: 'Architecture of Tomorrow: Sustainable Mega Cities', channel: 'The B1M', cat: 'Trending', views: '3.2M views', age: '1 wk ago', duration: '15:44', sec: 944, likes: 162000, dislikes: 1700 }
+      ];
+
+      // ============================================================
+      // 4. STATE MANAGEMENT
+      // ============================================================
+      const STORE_KEY = 'azrtube_v13_state';
+      const defaultState = {
+        settings: {
+          liquidGlass: true,
+          lang: 'en',
+          region: 'US',
+          bgColor: '#000000',
+          logoShape: 'squircle',
+          logoColor: '#000000',
+          customLogo: '',
+          holiday: 'none',
+          ytApiKey: '',
+          localServerUrl: 'http://localhost:8765',
+          weatherUnit: 'C',
+          weatherCity: 'Baku',
+          weatherLat: 40.4093,
+          weatherLon: 49.8671
+        },
+        profile: {
+          name: 'AZR User',
+          avatar: '',
+          likes: [],
+          dislikes: [],
+          subs: {},
+          history: [],
+          watchLater: []
+        }
+      };
+
+      let state;
+      try {
+        const raw = safeStorage.get(STORE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        state = {
+          settings: { ...defaultState.settings, ...(parsed?.settings || {}) },
+          profile: { ...defaultState.profile, ...(parsed?.profile || {}) }
+        };
+      } catch (_) {
+        state = JSON.parse(JSON.stringify(defaultState));
+      }
+      const saveState = () => safeStorage.set(STORE_KEY, JSON.stringify(state));
+
+      // Runtime
+      let activeCat = 'All', currentTab = 'home', currentLibTab = 'history';
+      let currentVideo = null, currentEngine = 'direct', liveFeed = [];
+      let activeVideoEl = null, studioRunning = false, studioRaf = null, studioTimer = null;
+      let simPlaying = true, simTime = 0, simDuration = 600, isDraggingSeek = false, hoverRatio = null;
+
+      // ============================================================
+      // 5. HELPERS & SVG ICONS (ZERO EMOJIS)
+      // ============================================================
+      const SVG_PLAY = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+      const SVG_PAUSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+      const SVG_VOL = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+      const SVG_MUTE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      const weatherSvg = code => {
+        if (code === 0) return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>`;
+        if (code <= 3) return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="1.75" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`;
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round"><path d="M16 13v8M8 13v8M12 15v8"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>`;
+      };
+
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const fmtNum = n => { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); };
+      const fmtSec = s => { s = Math.max(0, Math.floor(Number(s) || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}` : `${m}:${String(sc).padStart(2, '0')}`; };
+      const fetchTimeout = (url, ms = 4200) => {
+        const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
+        return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+      };
+      let toastT;
+      const showToast = msg => {
+        const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+        clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200);
+      };
+      const avatarHtml = (url, name, size = 34) => {
+        const ch = esc((name || 'A').charAt(0).toUpperCase());
+        if (url) return `<div class="v-av" style="width:${size}px;height:${size}px;"><img src="${esc(url)}" alt="${ch}" referrerpolicy="no-referrer" onerror="this.remove();this.parentNode.textContent='${ch}'" /></div>`;
+        return `<div class="v-av" style="width:${size}px;height:${size}px;">${ch}</div>`;
+      };
+      const hexLuminance = hex => {
+        const c = (hex || '#000000').replace('#', '');
+        const r = parseInt(c.slice(0, 2), 16) || 0, g = parseInt(c.slice(2, 4), 16) || 0, b = parseInt(c.slice(4, 6), 16) || 0;
+        return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      };
+
+      // ============================================================
+      // 6. CRITICALLY-DAMPED SPRING PHYSICS ENGINE (LIQUID STRETCH)
+      // ============================================================
+      function createSpringPill(indicatorEl, stiffness = 0.22, damping = 0.72) {
+        const sp = { x: 0, tx: 0, vx: 0, w: 0, tw: 0, vw: 0, active: false, initialized: false };
+        function tick() {
+          const ax = (sp.tx - sp.x) * stiffness;
+          sp.vx = (sp.vx + ax) * damping;
+          sp.x += sp.vx;
+
+          const aw = (sp.tw - sp.w) * stiffness;
+          sp.vw = (sp.vw + aw) * damping;
+          sp.w += sp.vw;
+
+          const speed = Math.min(28, Math.abs(sp.vx));
+          const stretchX = 1 + speed * 0.008;
+          const stretchY = 1 - speed * 0.004;
+
+          indicatorEl.style.width = `${Math.max(20, sp.w)}px`;
+          indicatorEl.style.transform = `translate3d(${sp.x}px, 0, 0) scale(${stretchX.toFixed(4)}, ${stretchY.toFixed(4)})`;
+
+          if (Math.abs(sp.tx - sp.x) > 0.2 || Math.abs(sp.vx) > 0.15 || Math.abs(sp.tw - sp.w) > 0.2) {
+            requestAnimationFrame(tick);
+          } else {
+            sp.x = sp.tx; sp.w = sp.tw; sp.vx = 0; sp.vw = 0; sp.active = false;
+            indicatorEl.style.width = `${sp.w}px`;
+            indicatorEl.style.transform = `translate3d(${sp.x}px, 0, 0) scale(1, 1)`;
+          }
+        }
+        return {
+          moveTo(btn, immediate = false) {
+            if (!btn) return;
+            sp.tx = btn.offsetLeft;
+            sp.tw = btn.offsetWidth;
+            if (immediate || !sp.initialized) {
+              sp.initialized = true; sp.x = sp.tx; sp.w = sp.tw; sp.vx = 0; sp.vw = 0;
+              indicatorEl.style.width = `${sp.w}px`;
+              indicatorEl.style.transform = `translate3d(${sp.x}px, 0, 0) scale(1, 1)`;
+              return;
+            }
+            if (!sp.active) { sp.active = true; requestAnimationFrame(tick); }
+          }
+        };
+      }
+
+      const catRail = document.getElementById('cat-rail');
+      const catSpring = createSpringPill(document.getElementById('cat-indicator'), 0.24, 0.72);
+      const dockNav = document.getElementById('dock-nav');
+      const dockSpring = createSpringPill(document.getElementById('dock-indicator'), 0.25, 0.7);
+
+      function initCategories() {
+        CATEGORIES.forEach((cat, idx) => {
+          const b = document.createElement('button');
+          b.className = 'cat-btn' + (idx === 0 ? ' active' : '');
+          b.textContent = cat; b.dataset.cat = cat;
+          b.onclick = () => {
+            catRail.querySelectorAll('.cat-btn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+            catSpring.moveTo(b);
+            activeCat = cat;
+            document.getElementById('search-strip').style.display = 'none';
+            renderHomeFeed();
+          };
+          catRail.appendChild(b);
+        });
+        requestAnimationFrame(() => catSpring.moveTo(catRail.querySelector('.cat-btn.active'), true));
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        const btns = Array.from(dockNav.querySelectorAll('.dock-btn'));
+        btns.forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        dockSpring.moveTo(dockNav.querySelector('.dock-btn.active'));
+        ['home', 'shorts', 'subs', 'lib'].forEach(t => {
+          const sec = document.getElementById('view-' + t);
+          sec.style.display = t === tab ? 'block' : 'none';
+        });
+        if (tab === 'shorts') renderShorts();
+        if (tab === 'subs') renderSubs();
+        if (tab === 'lib') renderLibrary();
+      }
+      dockNav.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
+
+      // Smooth Press-and-Drag Scrubbing Across the 4 Dock Tabs (Isolated to dockNav ONLY)
+      (() => {
+        let scrubbing = false;
+        const pickAt = clientX => {
+          const btns = Array.from(dockNav.querySelectorAll('.dock-btn'));
+          for (const b of btns) {
+            const r = b.getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right) {
+              if (currentTab !== b.dataset.tab) switchTab(b.dataset.tab);
+              break;
+            }
+          }
+        };
+        dockNav.addEventListener('pointerdown', e => {
+          scrubbing = true;
+          pickAt(e.clientX);
+        });
+        window.addEventListener('pointermove', e => { if (scrubbing) pickAt(e.clientX); });
+        window.addEventListener('pointerup', () => { scrubbing = false; });
+      })();
+
+      // ============================================================
+      // 7. 100% WORKING EXPANDABLE BOTTOM SEARCH BAR & AUTOCOMPLETE
+      // ============================================================
+      const dockRow = document.getElementById('dock-row');
+      const searchInp = document.getElementById('bottomSearchInput');
+      const clearInpBtn = document.getElementById('btn-search-clear-inp');
+      const sugBox = document.getElementById('search-suggestions');
+
+      function setSearchExpanded(open) {
+        dockRow.classList.toggle('search-expanded', open);
+        if (open) {
+          requestAnimationFrame(() => {
+            searchInp.focus();
+            renderSuggestions(searchInp.value);
+          });
+        } else {
+          sugBox.classList.remove('open');
+          searchInp.blur();
+          requestAnimationFrame(() => dockSpring.moveTo(dockNav.querySelector('.dock-btn.active')));
+        }
+      }
+
+      document.getElementById('dock-search-trigger').addEventListener('click', e => {
+        e.stopPropagation();
+        setSearchExpanded(true);
+      });
+      document.getElementById('dock-logo-btn').addEventListener('click', e => {
+        e.stopPropagation();
+        setSearchExpanded(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && dockRow.classList.contains('search-expanded')) setSearchExpanded(false);
+      });
+
+      clearInpBtn.addEventListener('click', () => {
+        searchInp.value = '';
+        clearInpBtn.style.display = 'none';
+        renderSuggestions('');
+        searchInp.focus();
+      });
+
+      function renderSuggestions(q) {
+        const val = (q || '').trim();
+        clearInpBtn.style.display = val ? 'inline-flex' : 'none';
+        if (!val) { sugBox.classList.remove('open'); return; }
+
+        const matches = CATALOG.filter(v => (v.title + ' ' + v.channel + ' ' + v.cat).toLowerCase().includes(val.toLowerCase())).slice(0, 5);
+        sugBox.innerHTML = '';
+
+        // Always show Live All-YouTube Search action at top
+        const liveRow = document.createElement('button');
+        liveRow.type = 'button'; liveRow.className = 'sug-item';
+        liveRow.innerHTML = `
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Search YouTube for <b>"${esc(val)}"</b></span>
+          <span class="src-badge">All YouTube</span>`;
+        liveRow.onclick = () => handleSearch(val);
+        sugBox.appendChild(liveRow);
+
+        matches.forEach(v => {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'sug-item';
+          btn.innerHTML = `
+            <img src="https://i.ytimg.com/vi/${esc(v.id)}/default.jpg" style="width:36px;height:24px;object-fit:cover;border-radius:6px;flex-shrink:0;" />
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(v.title)}</div>
+              <div style="font-size:11px;color:var(--muted);">${esc(v.channel)}</div>
+            </div>`;
+          btn.onclick = () => { setSearchExpanded(false); openWatch(v); };
+          sugBox.appendChild(btn);
+        });
+        sugBox.classList.add('open');
+      }
+
+      searchInp.addEventListener('input', () => renderSuggestions(searchInp.value));
+      document.getElementById('dock-search-form').addEventListener('submit', e => {
+        e.preventDefault();
+        handleSearch(searchInp.value);
+      });
+
+      // Double-click header logo to replay intro splash
+      document.getElementById('brand-btn').ondblclick = () => {
+        const old = document.getElementById('splash'); if (old) old.remove();
+        const s = document.createElement('div'); s.id = 'splash';
+        s.setAttribute('onclick', "this.style.display='none'");
+        s.innerHTML = `${EXACT_LOGO_SVG(96).replace('<svg ', '<svg class="splash-svg" ')}<div class="splash-word">AZRTUBE</div>`;
+        document.body.appendChild(s);
+        setTimeout(() => { s.style.opacity = '0'; s.style.pointerEvents = 'none'; setTimeout(() => s.remove(), 350); }, 1150);
+      };
+
+      // ============================================================
+      // 8. 4-TIER LIVE ALL-YOUTUBE SEARCH ENGINE (INCLUDING ytInitialData)
+      // ============================================================
+      function parseYTUrl(raw) {
+        const s = (raw || '').trim();
+        if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+        try {
+          const u = new URL(s.startsWith('http') ? s : 'https://' + s);
+          const h = u.hostname.replace(/^www\./, '').toLowerCase();
+          if (h === 'youtu.be') return u.pathname.slice(1).split('/')[0].slice(0, 11);
+          if (h.includes('youtube.com')) {
+            if (u.searchParams.get('v')) return u.searchParams.get('v').slice(0, 11);
+            const m = u.pathname.match(/^\/(shorts|live|embed)\/([A-Za-z0-9_-]{11})/);
+            if (m) return m[2];
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function parseYouTubeHtml(html) {
+        const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/);
+        if (!m) return [];
+        const data = JSON.parse(m[1]);
+        const sections = data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
+        const out = [];
+        for (const sec of sections) {
+          const items = sec?.itemSectionRenderer?.contents || [];
+          for (const it of items) {
+            const vr = it.videoRenderer;
+            if (!vr || !vr.videoId) continue;
+            const title = vr.title?.runs?.map(r => r.text).join('') || 'YouTube Video';
+            const channel = vr.ownerText?.runs?.[0]?.text || 'YouTube';
+            const av = vr.channelThumbnailSupportedRenderers?.channelThumbnailWithLinkRenderer?.thumbnail?.thumbnails?.[0]?.url || '';
+            const views = vr.shortViewCountText?.simpleText || vr.viewCountText?.simpleText || '';
+            const age = vr.publishedTimeText?.simpleText || '';
+            const dur = vr.lengthText?.simpleText || 'HD';
+            out.push({ id: vr.videoId, title, channel, channelAvatar: av, cat: 'Trending', views, age, duration: dur, sec: 600 });
+            if (out.length >= 24) break;
+          }
+          if (out.length >= 24) break;
+        }
+        return out;
+      }
+
+      async function searchAllYouTubeLive(q) {
+        const jobs = [
+          // Piped instances
+          ...PIPED_MIRRORS.map(b =>
+            fetchTimeout(`${b}/search?q=${encodeURIComponent(q)}&filter=videos`, 4500)
+              .then(r => r.ok ? r.json() : Promise.reject())
+              .then(d => {
+                const arr = (d.items || []).filter(x => x.url && x.url.includes('v=')).map(x => ({
+                  id: x.url.split('v=')[1].slice(0, 11), title: x.title || 'Video', channel: x.uploaderName || 'YouTube',
+                  channelAvatar: x.uploaderAvatar || '', cat: 'Trending', views: x.views > 0 ? fmtNum(x.views) + ' views' : '',
+                  age: x.uploadedDate || '', duration: x.duration > 0 ? fmtSec(x.duration) : 'HD', sec: x.duration || 480
+                }));
+                return arr.length ? { source: 'Live YouTube (Piped)', items: arr } : Promise.reject();
+              })
+          ),
+          // Invidious instances
+          ...INVIDIOUS_MIRRORS.map(b =>
+            fetchTimeout(`${b}/api/v1/search?q=${encodeURIComponent(q)}&type=video`, 4500)
+              .then(r => r.ok ? r.json() : Promise.reject())
+              .then(d => {
+                const arr = (Array.isArray(d) ? d : []).filter(x => x.videoId).map(x => ({
+                  id: x.videoId, title: x.title || 'Video', channel: x.author || 'YouTube',
+                  channelAvatar: (x.authorThumbnails && x.authorThumbnails[0]?.url) || '', cat: 'Trending',
+                  views: x.viewCount ? fmtNum(x.viewCount) + ' views' : '', age: x.publishedText || '',
+                  duration: x.lengthSeconds > 0 ? fmtSec(x.lengthSeconds) : 'HD', sec: x.lengthSeconds || 480
+                }));
+                return arr.length ? { source: 'Live YouTube (Invidious)', items: arr } : Promise.reject();
+              })
+          ),
+          // Direct YouTube Public Search via CORS Proxies (ytInitialData)
+          ...[`https://api.allorigins.win/raw?url=${encodeURIComponent('https://www.youtube.com/results?search_query=' + encodeURIComponent(q))}`,
+              `https://corsproxy.io/?${encodeURIComponent('https://www.youtube.com/results?search_query=' + encodeURIComponent(q))}`
+          ].map(proxyUrl =>
+            fetchTimeout(proxyUrl, 5500)
+              .then(r => r.ok ? r.text() : Promise.reject())
+              .then(html => {
+                const arr = parseYouTubeHtml(html);
+                return arr.length ? { source: 'Live YouTube Direct', items: arr } : Promise.reject();
+              })
+          )
+        ];
+        return Promise.any(jobs);
+      }
+
+      async function handleSearch(raw) {
+        const q = (raw || '').trim(); if (!q) return;
+        setSearchExpanded(false);
+
+        // Close any open modal or minimize player so results are immediately visible
+        document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+        if (watchOverlay.classList.contains('open')) watchOverlay.classList.remove('open');
+
+        const directId = parseYTUrl(q);
+        if (directId) {
+          openWatch({ id: directId, title: `YouTube Video (${directId})`, channel: 'YouTube', cat: 'Trending', views: '', age: 'Now', duration: 'HD', sec: 600 });
+          return;
+        }
+
+        switchTab('home');
+        const strip = document.getElementById('search-strip');
+        const txt = document.getElementById('search-strip-txt');
+        const badge = document.getElementById('search-src-badge');
+        strip.style.display = 'flex';
+        txt.textContent = `Results for "${q}"`;
+        badge.textContent = 'Searching Live...';
+
+        // Tier 4: Instant local catalog matches (zero delay)
+        const local = [...liveFeed, ...CATALOG].filter(v => (v.title + ' ' + v.channel + ' ' + v.cat).toLowerCase().includes(q.toLowerCase()));
+        renderGrid(document.getElementById('home-grid'), local.length ? local : CATALOG.slice(0, 16));
+
+        const mergeAndRender = (liveItems, sourceLabel) => {
+          const seen = new Set(liveItems.map(x => x.id));
+          const merged = [...liveItems, ...local.filter(x => !seen.has(x.id))];
+          badge.textContent = `${sourceLabel} (${liveItems.length})`;
+          renderGrid(document.getElementById('home-grid'), merged);
+        };
+
+        // Tier 1: Local AZR Live Engine
+        if (state.settings.localServerUrl) {
+          try {
+            const r = await fetchTimeout(`${state.settings.localServerUrl.replace(/\/$/, '')}/api/search?q=${encodeURIComponent(q)}`, 3500);
+            if (r.ok) { const d = await r.json(); if (d.items?.length) { mergeAndRender(d.items, 'AZR Local Engine'); return; } }
+          } catch (_) {}
+        }
+
+        // Tier 2: YouTube Data API v3
+        if (state.settings.ytApiKey) {
+          try {
+            const r = await fetchTimeout(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=24&q=${encodeURIComponent(q)}&key=${encodeURIComponent(state.settings.ytApiKey)}`, 4500);
+            if (r.ok) {
+              const d = await r.json();
+              const items = (d.items || []).map(it => ({
+                id: it.id.videoId, title: it.snippet.title, channel: it.snippet.channelTitle,
+                cat: 'Trending', views: '', age: (it.snippet.publishedAt || '').slice(0, 10), duration: 'HD', sec: 600
+              }));
+              if (items.length) { mergeAndRender(items, 'YouTube API v3'); return; }
+            }
+          } catch (_) {}
+        }
+
+        // Tier 3: Live All-YouTube Race (Piped + Invidious + Direct YouTube ytInitialData)
+        try {
+          const res = await searchAllYouTubeLive(q);
+          mergeAndRender(res.items, res.source);
+        } catch (_) {
+          badge.textContent = local.length ? `Catalog (${local.length})` : 'Curated Feed';
+        }
+      }
+
+      document.getElementById('btn-clear-search').onclick = () => {
+        document.getElementById('search-strip').style.display = 'none';
+        searchInp.value = ''; clearInpBtn.style.display = 'none';
+        renderHomeFeed();
+      };
+
+      // ============================================================
+      // 9. FEED, SHORTS, SUBS & LIBRARY RENDERERS
+      // ============================================================
+      function renderHomeFeed() {
+        const pool = [...liveFeed, ...CATALOG.filter(c => !liveFeed.some(l => l.id === c.id))];
+        let list = pool;
+        if (activeCat !== 'All' && activeCat !== 'Recommended') {
+          list = pool.filter(v => v.cat === activeCat || (activeCat === 'Live' && v.isLive));
+        }
+        if (!list.length) list = CATALOG;
+        renderGrid(document.getElementById('home-grid'), list);
+      }
+
+      function renderGrid(el, list) {
+        if (!el) return;
+        el.innerHTML = '';
+        const items = list && list.length ? list : CATALOG.slice(0, 20);
+        items.forEach(v => {
+          const card = document.createElement('article'); card.className = 'v-card';
+          card.innerHTML = `
+            <div class="v-thumb-wrap">
+              <img class="v-thumb" loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="${esc(v.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div class="v-thumb-fallback">${EXACT_LOGO_SVG(42)}</div>
+              <span class="v-dur ${v.isLive ? 'live' : ''}">${esc(v.duration || 'HD')}</span>
+            </div>
+            <div class="v-body">
+              ${avatarHtml(v.channelAvatar, v.channel, 34)}
+              <div class="v-meta">
+                <div class="v-title">${esc(v.title)}</div>
+                <div class="v-sub">${esc(v.channel)}${v.views ? ' · ' + esc(v.views) : ''}${v.age ? ' · ' + esc(v.age) : ''}</div>
+              </div>
+            </div>`;
+          card.querySelector('.v-thumb-wrap').onclick = () => openWatch(v);
+          card.querySelector('.v-meta').onclick = () => openWatch(v);
+          el.appendChild(card);
+        });
+      }
+
+      function renderShorts() {
+        const el = document.getElementById('shorts-feed'); el.innerHTML = '';
+        CATALOG.slice(0, 14).forEach(v => {
+          const d = document.createElement('div'); d.className = 'short-card';
+          d.innerHTML = `
+            <img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="${esc(v.title)}" />
+            <div class="short-grad">
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px;">${esc(v.title)}</div>
+              <div style="font-size:12.5px;color:rgba(255,255,255,0.75);">${esc(v.channel)} · ${esc(v.views)}</div>
+            </div>`;
+          d.onclick = () => openWatch(v);
+          el.appendChild(d);
+        });
+      }
+
+      function renderSubs() {
+        const channels = Object.keys(state.profile.subs);
+        const list = CATALOG.filter(v => channels.includes(v.channel));
+        renderGrid(document.getElementById('subs-grid'), list.length ? list : CATALOG.slice(0, 12));
+      }
+
+      function renderLibrary() {
+        const map = {
+          history: state.profile.history,
+          likes: CATALOG.filter(v => state.profile.likes.includes(v.id)),
+          watchlater: state.profile.watchLater
+        };
+        const items = map[currentLibTab] || [];
+        renderGrid(document.getElementById('lib-grid'), items.length ? items : CATALOG.slice(0, 12));
+      }
+      document.querySelectorAll('[data-lib]').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('[data-lib]').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active'); currentLibTab = btn.dataset.lib; renderLibrary();
+        };
+      });
+
+      // ============================================================
+      // 10. BLUE AUDIO-REACTIVE "MOUNTAIN" PROGRESS BAR + SPONSORBLOCK
+      // ============================================================
+      const mSeek = document.getElementById('mountain-seek');
+      const mCanvas = document.getElementById('mountain-canvas');
+      const mCtx = mCanvas.getContext('2d');
+      const seekFill = document.getElementById('seek-fill');
+      const seekThumb = document.getElementById('seek-thumb');
+      const seekTooltip = document.getElementById('seek-tooltip');
+      const ctrlPlay = document.getElementById('ctrl-play');
+      const ctrlMute = document.getElementById('ctrl-mute');
+      const ctrlTime = document.getElementById('ctrl-time');
+
+      const PEAK_COUNT = 42;
+      const smoothPeaks = new Float32Array(PEAK_COUNT);
+      let wavePhase = 0;
+
+      function getProgressRatio() {
+        if (activeVideoEl && activeVideoEl.duration > 0) return Math.min(1, Math.max(0, activeVideoEl.currentTime / activeVideoEl.duration));
+        return simDuration > 0 ? Math.min(1, Math.max(0, simTime / simDuration)) : 0;
+      }
+
+      function renderMountainBar() {
+        try {
+          const w = mSeek.clientWidth || 320, h = 36;
+          if (mCanvas.width !== w || mCanvas.height !== h) { mCanvas.width = w; mCanvas.height = h; }
+
+          const ratio = getProgressRatio();
+          const curSec = activeVideoEl ? (activeVideoEl.currentTime || 0) : simTime;
+          const totSec = activeVideoEl ? (activeVideoEl.duration || simDuration) : simDuration;
+          // SponsorBlock auto-skip (yalnızca akış/HTML5 motorunda çalışır)
+          try {
+            if (sbEnabled && activeVideoEl && !isDraggingSeek && sbSegments.length) {
+              const seg = sbSegments.find(s => activeVideoEl.currentTime >= s.segment[0] + 0.15 && activeVideoEl.currentTime < s.segment[1] - 0.2);
+              if (seg) { activeVideoEl.currentTime = seg.segment[1] + 0.05; showToast('Reklam segmenti atlandı'); }
+            }
+          } catch (_) {}
+          if (!isDraggingSeek) {
+            seekFill.style.width = (ratio * 100).toFixed(2) + '%';
+            seekThumb.style.left = (ratio * 100).toFixed(2) + '%';
+          }
+          ctrlTime.textContent = `${fmtSec(curSec)} / ${fmtSec(totSec)}`;
+
+          const isPlayingNow = activeVideoEl ? !activeVideoEl.paused : simPlaying;
+          const spd = parseFloat(document.getElementById('fx-speed').value || 1);
+          if (!activeVideoEl && simPlaying && !isDraggingSeek) {
+            simTime = (simTime + (1 / 60) * spd) % Math.max(10, simDuration);
+          }
+
+          const freqBuf = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+          if (freqBuf && (activeVideoEl || studioRunning)) analyser.getByteFrequencyData(freqBuf);
+          wavePhase += (isPlayingNow ? 0.05 : 0.008) * spd;
+
+          for (let i = 0; i < PEAK_COUNT; i++) {
+            const norm = i / (PEAK_COUNT - 1);
+            let target = 0.08;
+            if (freqBuf && (activeVideoEl || studioRunning)) {
+              const bin = Math.min(freqBuf.length - 1, Math.floor(norm * (freqBuf.length * 0.72)));
+              target = isPlayingNow ? (0.1 + (freqBuf[bin] / 255) * 0.88) : 0.06;
+            } else {
+              const w1 = Math.sin(norm * 11 + wavePhase) * 0.5 + 0.5;
+              const w2 = Math.sin(norm * 23 - wavePhase * 1.4) * 0.5 + 0.5;
+              const w3 = Math.sin(norm * 5.2 + wavePhase * 0.55) * 0.5 + 0.5;
+              const env = Math.sin(norm * Math.PI);
+              target = isPlayingNow ? (0.12 + (w1 * 0.42 + w2 * 0.28 + w3 * 0.3) * 0.62 * (0.45 + 0.55 * env)) : 0.06;
+            }
+            const focus = hoverRatio !== null ? hoverRatio : ratio;
+            const dist = Math.abs(norm - focus);
+            if (dist < 0.09) target += (1 - dist / 0.09) * (isDraggingSeek ? 0.34 : 0.16);
+            smoothPeaks[i] += (Math.min(0.98, target) - smoothPeaks[i]) * 0.16;
+          }
+
+          mCtx.clearRect(0, 0, w, h);
+          const splitX = ratio * w;
+
+          function drawPath() {
+            mCtx.beginPath(); mCtx.moveTo(0, h);
+            const pts = [];
+            for (let i = 0; i < PEAK_COUNT; i++) pts.push({ x: (i / (PEAK_COUNT - 1)) * w, y: h - smoothPeaks[i] * (h - 3) });
+            mCtx.lineTo(pts[0].x, pts[0].y);
+            for (let i = 0; i < pts.length - 1; i++) {
+              mCtx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) * 0.5, (pts[i].y + pts[i + 1].y) * 0.5);
+            }
+            mCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+            mCtx.lineTo(w, h); mCtx.closePath();
+          }
+
+          mCtx.save();
+          mCtx.beginPath(); mCtx.rect(splitX, 0, w - splitX, h); mCtx.clip();
+          drawPath();
+          const ug = mCtx.createLinearGradient(0, 0, 0, h);
+          ug.addColorStop(0, 'rgba(255,255,255,0.03)'); ug.addColorStop(1, 'rgba(255,255,255,0.16)');
+          mCtx.fillStyle = ug; mCtx.fill();
+          mCtx.strokeStyle = 'rgba(255,255,255,0.22)'; mCtx.lineWidth = 1.1; mCtx.stroke();
+          mCtx.restore();
+
+          mCtx.save();
+          mCtx.beginPath(); mCtx.rect(0, 0, splitX, h); mCtx.clip();
+          drawPath();
+          const pg = mCtx.createLinearGradient(0, 0, 0, h);
+          pg.addColorStop(0, 'rgba(56,189,248,0.14)'); pg.addColorStop(1, 'rgba(10,132,255,0.66)');
+          mCtx.fillStyle = pg; mCtx.fill();
+          mCtx.strokeStyle = '#38BDF8'; mCtx.lineWidth = 1.65;
+          mCtx.shadowColor = '#0A84FF'; mCtx.shadowBlur = 10;
+          mCtx.stroke();
+          mCtx.restore();
+        } catch (_) {}
+        requestAnimationFrame(renderMountainBar);
+      }
+
+      function applySeek(clientX, commit = false) {
+        const rect = mSeek.getBoundingClientRect();
+        const r = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        hoverRatio = r;
+        const tot = activeVideoEl ? (activeVideoEl.duration || simDuration) : simDuration;
+        seekTooltip.style.left = (r * 100).toFixed(2) + '%';
+        seekTooltip.textContent = fmtSec(r * tot);
+        if (commit) {
+          seekFill.style.width = (r * 100).toFixed(2) + '%';
+          seekThumb.style.left = (r * 100).toFixed(2) + '%';
+          if (activeVideoEl && activeVideoEl.duration > 0) activeVideoEl.currentTime = r * activeVideoEl.duration;
+          else simTime = r * tot;
+        }
+      }
+      mSeek.addEventListener('pointerdown', e => { isDraggingSeek = true; mSeek.classList.add('dragging'); mSeek.setPointerCapture(e.pointerId); applySeek(e.clientX, true); });
+      mSeek.addEventListener('pointermove', e => applySeek(e.clientX, isDraggingSeek));
+      mSeek.addEventListener('pointerup', e => { if (!isDraggingSeek) return; applySeek(e.clientX, true); isDraggingSeek = false; mSeek.classList.remove('dragging'); });
+      mSeek.addEventListener('pointerleave', () => { if (!isDraggingSeek) hoverRatio = null; });
+
+      function syncPlayIcons() {
+        const playing = activeVideoEl ? !activeVideoEl.paused : simPlaying;
+        ctrlPlay.innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+        const muted = activeVideoEl ? activeVideoEl.muted : (parseFloat(document.getElementById('ctrl-vol').value) === 0);
+        ctrlMute.innerHTML = muted ? SVG_MUTE : SVG_VOL;
+      }
+      ctrlPlay.onclick = () => { if (activeVideoEl) { activeVideoEl.paused ? activeVideoEl.play() : activeVideoEl.pause(); } else simPlaying = !simPlaying; syncPlayIcons(); };
+      ctrlMute.onclick = () => { if (activeVideoEl) activeVideoEl.muted = !activeVideoEl.muted; else { const v = document.getElementById('ctrl-vol'); v.value = parseFloat(v.value) > 0 ? 0 : 1; } syncPlayIcons(); };
+      document.getElementById('ctrl-vol').oninput = e => { if (activeVideoEl) { activeVideoEl.volume = parseFloat(e.target.value); activeVideoEl.muted = activeVideoEl.volume === 0; } syncPlayIcons(); };
+      document.getElementById('ctrl-fs').onclick = () => {
+        const stage = document.getElementById('player-stage');
+        if (!document.fullscreenElement) stage.requestFullscreen?.(); else document.exitFullscreen?.();
+      };
+
+      // SponsorBlock: akış (HTML5) modunda segmentleri gerçekten atlamak için sakla.
+      // YouTube Embed (iframe) modunda atlama yapılamaz; marker'lar yine çizilir.
+      let sbSegments = [], sbEnabled = true, activeHls = null;
+      const SB_SKIP_CATS = ['sponsor', 'intro', 'outro', 'selfpromo', 'interaction', 'music_offtopic'];
+      function destroyHls() { try { if (activeHls) { activeHls.destroy(); activeHls = null; } } catch (_) {} }
+
+      async function fetchSponsorBlock(vid, dur) {
+        const host = document.getElementById('sb-markers'); host.innerHTML = '';
+        sbSegments = [];
+        try {
+          const r = await fetchTimeout(`https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(vid)}`, 3000);
+          if (!r.ok) return;
+          const segs = await r.json();
+          if (!Array.isArray(segs)) return;
+          const colors = { sponsor: '#30d158', intro: '#38bdf8', outro: '#0a84ff', selfpromo: '#ffd60a', interaction: '#ff9f0a', music_offtopic: '#bf5af2' };
+          sbSegments = segs.filter(s => s.segment && s.segment.length === 2 && (!s.actionType || s.actionType === 'skip') && SB_SKIP_CATS.includes(s.category));
+          sbSegments.forEach(s => {
+            if (!dur) return;
+            const left = Math.min(100, (s.segment[0] / dur) * 100);
+            const width = Math.max(0.8, ((s.segment[1] - s.segment[0]) / dur) * 100);
+            const d = document.createElement('div'); d.className = 'sb-seg';
+            d.style.cssText = `left:${left}%;width:${width}%;background:${colors[s.category] || '#30d158'};`;
+            host.appendChild(d);
+          });
+          if (sbSegments.length && sbEnabled) {
+            const st = document.getElementById('eng-status');
+            if (st && currentEngine === 'direct') st.textContent += ` • ${sbSegments.length} reklam segmenti atlanacak`;
+          }
+        } catch (_) {}
+      }
+
+      // ============================================================
+      // 11. PLAYER ENGINES, AUDIO FX STUDIO & MINI-PLAYER
+      // ============================================================
+      const watchOverlay = document.getElementById('watch-overlay');
+      const playerHost = document.getElementById('player-host');
+      const miniPlayer = document.getElementById('mini-player');
+      const miniHost = document.getElementById('mini-host');
+
+      function stopStudio() { studioRunning = false; cancelAnimationFrame(studioRaf); clearInterval(studioTimer); }
+      function unloadPlayer() { stopStudio(); destroyHls(); playerHost.innerHTML = ''; miniHost.innerHTML = ''; activeVideoEl = null; }
+
+      function launchStudioDemo() {
+        stopStudio(); ensureAudioCtx();
+        playerHost.innerHTML = ''; activeVideoEl = null;
+        const cvs = document.createElement('canvas'); cvs.className = 'studio-vid';
+        playerHost.appendChild(cvs);
+        const c = cvs.getContext('2d');
+        studioRunning = true; simPlaying = true; simTime = 0; simDuration = 180;
+        document.getElementById('eng-status').textContent = 'Audio FX Studio (Live Synth)';
+        syncPlayIcons();
+
+        const notes = [196, 246.94, 293.66, 369.99, 293.66, 246.94, 220, 329.63];
+        let step = 0;
+        const trigger = () => {
+          if (!studioRunning || !simPlaying) return;
+          const osc = actx.createOscillator(), g = actx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = notes[step++ % notes.length] * parseFloat(document.getElementById('fx-speed').value || 1);
+          g.gain.setValueAtTime(0.18, actx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.5);
+          osc.connect(g); g.connect(eqNodes[0]); osc.start(); osc.stop(actx.currentTime + 0.54);
+        };
+        trigger();
+        studioTimer = setInterval(trigger, 440);
+
+        function draw() {
+          if (!studioRunning) return;
+          if (cvs.width !== cvs.clientWidth || cvs.height !== cvs.clientHeight) { cvs.width = cvs.clientWidth || 640; cvs.height = cvs.clientHeight || 360; }
+          c.fillStyle = '#05070e'; c.fillRect(0, 0, cvs.width, cvs.height);
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          analyser.getByteFrequencyData(buf);
+          const avg = buf.reduce((a, b) => a + b, 0) / (buf.length * 255);
+          c.beginPath(); c.arc(cvs.width / 2, cvs.height / 2, 42 + avg * 48, 0, Math.PI * 2);
+          c.strokeStyle = '#38BDF8'; c.lineWidth = 2.4; c.shadowColor = '#0A84FF'; c.shadowBlur = 20; c.stroke(); c.shadowBlur = 0;
+          c.fillStyle = 'rgba(255,255,255,0.85)'; c.font = '700 13px Inter, sans-serif'; c.textAlign = 'center';
+          c.fillText('AZRTUBE AUDIO FX STUDIO', cvs.width / 2, cvs.height / 2 + 5);
+          studioRaf = requestAnimationFrame(draw);
+        }
+        draw();
+      }
+
+      function mountHTML5(src, label, protocol = '') {
+        stopStudio(); destroyHls(); playerHost.innerHTML = '';
+        const vid = document.createElement('video');
+        vid.autoplay = true; vid.playsInline = true;
+        vid.onplay = syncPlayIcons; vid.onpause = syncPlayIcons;
+        vid.onerror = () => {
+          const st = document.getElementById('eng-status');
+          if (st) st.textContent = 'Akış açılamadı (YouTube format koruması) — YouTube Embed kullanın';
+        };
+        const isHls = protocol === 'hls' || /\.m3u8(\?|$)/i.test(src);
+        if (isHls && window.Hls && window.Hls.isSupported()) {
+          // HLS (m3u8) akış linki: hls.js ile HTML5 oynatma
+          activeHls = new window.Hls({ capLevelToPlayerSize: true });
+          activeHls.loadSource(src);
+          activeHls.attachMedia(vid);
+          activeHls.on(window.Hls.Events.ERROR, (_e, data) => {
+            if (data && data.fatal) {
+              const st = document.getElementById('eng-status');
+              if (st) st.textContent = 'HLS akış hatası — MP4/Embed deneniyor';
+            }
+          });
+        } else {
+          // MP4 akış linki: doğrudan <video> — embed reklamı yok.
+          // crossOrigin yalnızca CORS'a izin veren kaynaklarda (Piped/yerel sunucu) sesi korur.
+          if (!isHls) vid.crossOrigin = 'anonymous';
+          vid.src = src;
+        }
+        playerHost.appendChild(vid); activeVideoEl = vid;
+        // Mobil WebView'larda autoplay kullanıcı hareketi isteyebilir; zararsızca dene.
+        try { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+        document.getElementById('eng-status').textContent = label;
+        if (!isHls) attachWebAudio(vid);
+        syncPlayIcons();
+      }
+
+      async function mountPlayer(v, engine) {
+        stopStudio(); destroyHls(); currentEngine = engine;
+        document.querySelectorAll('.eng-btn').forEach(b => b.classList.toggle('active', b.dataset.eng === engine));
+        const st = document.getElementById('eng-status');
+        playerHost.innerHTML = ''; activeVideoEl = null;
+        simTime = 0; simDuration = v.sec || 600; simPlaying = true;
+        syncPlayIcons();
+
+        if (engine === 'standard' || engine === 'nocookie') {
+          const host = engine === 'nocookie' ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+          const ifr = document.createElement('iframe');
+          ifr.src = `${host}/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0&modestbranding=1`;
+          ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+          ifr.allowFullscreen = true; ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+          playerHost.appendChild(ifr);
+          st.textContent = engine === 'nocookie' ? 'NoCookie Embed' : 'Standard Embed';
+          return;
+        }
+        if (engine === 'direct') {
+          // AKIŞ LİNKİ MANTIĞI: sayfa gömme yok, doğrudan medya linki çözülür.
+          // 1) Yerel AZR sunucusu (server.py, yt-dlp) — aynı origin veya localhost:8765
+          // 2) Sunucusuz yedek: Piped aynalarından streams API (HLS uyarlanabilir kalite)
+          // 2026'da doğrudan MP4 linkleri genelde 360p geldiğinden, yerel MP4 360p ise
+          // Piped HLS'i de dene; HLS varsa onu yeğle, yoksa MP4 ile devam et.
+          // İkisi de başarısız olursa YouTube Embed'e düşülür (reklamlı olabilir).
+          st.textContent = 'Akış linki çözülüyor...';
+          try {
+            const pipedPromise = Promise.any(PIPED_MIRRORS.map(b =>
+              fetchTimeout(`${b}/streams/${encodeURIComponent(v.id)}`, 5000)
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(d => {
+                  if (d.hls) return { url: d.hls, protocol: 'hls', height: 720 };
+                  const combined = (d.videoStreams || []).filter(x => !x.videoOnly && x.url);
+                  const mp4 = combined.find(x => String(x.format || '').toLowerCase().includes('mp4')) || combined[0];
+                  if (mp4) return { url: mp4.url, protocol: 'mp4', height: 360 };
+                  return Promise.reject(new Error('stream yok'));
+                })
+            ));
+            pipedPromise.catch(() => {});
+
+            let chosen = null;
+            const bases = [...new Set([
+              location.origin.startsWith('http') ? location.origin : '',
+              state.settings.localServerUrl || ''
+            ].filter(Boolean).map(u => u.replace(/\/$/, '')))];
+            for (const base of bases) {
+              try {
+                const r = await fetchTimeout(`${base}/api/stream/${encodeURIComponent(v.id)}`, 8000);
+                if (!r.ok) continue;
+                const d = await r.json();
+                if (d.url) { chosen = { url: d.url, protocol: d.protocol || '', height: d.height || 0 }; break; }
+              } catch (_) {}
+            }
+            if (!chosen) {
+              chosen = await pipedPromise;
+            } else if (chosen.protocol !== 'hls' && (!chosen.height || chosen.height <= 360)) {
+              try {
+                const res = await Promise.race([pipedPromise, new Promise((_, rej) => setTimeout(() => rej(new Error('zaman aşımı')), 2500))]);
+                if (res.protocol === 'hls') chosen = res;
+              } catch (_) {}
+            }
+            const isHls = chosen.protocol === 'hls' || /\.m3u8(\?|$)/i.test(chosen.url);
+            mountHTML5(chosen.url, isHls ? 'Akış Linki (HLS/m3u8) • Reklamsız' : 'Akış Linki (MP4) • Reklamsız', chosen.protocol);
+          } catch (_) {
+            st.textContent = 'Akış çözülemedi, YouTube Embed oynatılıyor';
+            mountPlayer(v, 'standard');
+          }
+          return;
+        }
+        if (engine === 'studio') {
+          document.getElementById('fx-panel').classList.add('open');
+          launchStudioDemo();
+        }
+      }
+
+      document.querySelectorAll('.eng-btn[data-eng]').forEach(b => { b.onclick = () => { if (currentVideo) mountPlayer(currentVideo, b.dataset.eng); }; });
+      const sbToggleBtn = document.getElementById('btn-sb-toggle');
+      if (sbToggleBtn) sbToggleBtn.onclick = () => {
+        sbEnabled = !sbEnabled;
+        sbToggleBtn.classList.toggle('active', sbEnabled);
+        sbToggleBtn.textContent = sbEnabled ? 'Reklam Atla: Açık' : 'Reklam Atla: Kapalı';
+        showToast(sbEnabled ? 'SponsorBlock açık' : 'SponsorBlock kapalı');
+      };
+      document.getElementById('btn-toggle-fx').onclick = () => document.getElementById('fx-panel').classList.toggle('open');
+
+      function openWatch(v) {
+        currentVideo = v;
+        miniPlayer.classList.remove('show');
+        if (miniHost.firstChild) playerHost.appendChild(miniHost.firstChild);
+        state.profile.history = [v, ...state.profile.history.filter(x => x.id !== v.id)].slice(0, 50);
+        saveState();
+
+        watchOverlay.classList.add('open');
+        mountPlayer(v, 'direct');
+        document.getElementById('w-title').textContent = v.title;
+        const chAv = document.getElementById('w-ch-av');
+        if (v.channelAvatar) chAv.innerHTML = `<img src="${esc(v.channelAvatar)}" referrerpolicy="no-referrer" onerror="this.remove();this.parentNode.textContent='${esc((v.channel || 'A').charAt(0).toUpperCase())}'" />`;
+        else chAv.textContent = (v.channel || 'A').charAt(0).toUpperCase();
+        document.getElementById('w-ch-name').textContent = v.channel;
+        document.getElementById('w-meta-sub').textContent = [v.views, v.age].filter(Boolean).join(' · ');
+
+        updateWatchBtns();
+        renderUpNext();
+        fetchSponsorBlock(v.id, v.sec || 600);
+        loadRealComments(v.id);
+      }
+
+      function updateWatchBtns() {
+        if (!currentVideo) return;
+        const id = currentVideo.id, ch = currentVideo.channel;
+        const liked = state.profile.likes.includes(id), disliked = state.profile.dislikes.includes(id);
+        document.getElementById('btn-like').classList.toggle('active', liked);
+        document.getElementById('btn-dislike').classList.toggle('active', disliked);
+        document.getElementById('like-cnt').textContent = fmtNum((currentVideo.likes || 0) + (liked ? 1 : 0));
+        document.getElementById('dislike-cnt').textContent = fmtNum((currentVideo.dislikes || 0) + (disliked ? 1 : 0));
+        const dict = LANGS[state.settings.lang] || LANGS.en;
+        document.getElementById('btn-sub').textContent = state.profile.subs[ch] ? dict.subscribed : dict.subscribe;
+      }
+
+      document.getElementById('btn-like').onclick = () => {
+        if (!currentVideo) return; const id = currentVideo.id;
+        state.profile.dislikes = state.profile.dislikes.filter(x => x !== id);
+        if (state.profile.likes.includes(id)) state.profile.likes = state.profile.likes.filter(x => x !== id); else state.profile.likes.push(id);
+        saveState(); updateWatchBtns();
+      };
+      document.getElementById('btn-dislike').onclick = () => {
+        if (!currentVideo) return; const id = currentVideo.id;
+        state.profile.likes = state.profile.likes.filter(x => x !== id);
+        if (state.profile.dislikes.includes(id)) state.profile.dislikes = state.profile.dislikes.filter(x => x !== id); else state.profile.dislikes.push(id);
+        saveState(); updateWatchBtns();
+      };
+      document.getElementById('btn-sub').onclick = () => {
+        if (!currentVideo) return; const ch = currentVideo.channel;
+        if (state.profile.subs[ch]) delete state.profile.subs[ch]; else state.profile.subs[ch] = true;
+        saveState(); updateWatchBtns();
+      };
+      document.getElementById('btn-save-wl').onclick = () => {
+        if (!currentVideo) return;
+        if (!state.profile.watchLater.some(x => x.id === currentVideo.id)) state.profile.watchLater.unshift(currentVideo);
+        saveState(); showToast('Saved to Watch Later');
+      };
+      document.getElementById('btn-share').onclick = () => {
+        if (!currentVideo) return;
+        const url = `https://www.youtube.com/watch?v=${currentVideo.id}`;
+        const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Link copied'); } catch (_) {}
+        ta.remove();
+      };
+
+      function renderUpNext() {
+        const el = document.getElementById('up-next-list'); el.innerHTML = '';
+        CATALOG.filter(x => x.id !== currentVideo?.id).slice(0, 12).forEach(v => {
+          const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:10px;cursor:pointer;';
+          r.innerHTML = `
+            <img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" style="width:136px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;flex-shrink:0;" />
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(v.title)}</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${esc(v.channel)}</div>
+            </div>`;
+          r.onclick = () => openWatch(v);
+          el.appendChild(r);
+        });
+      }
+
+      // Mini-Player
+      document.getElementById('btn-watch-mini').onclick = () => {
+        if (!currentVideo) return;
+        watchOverlay.classList.remove('open');
+        if (playerHost.firstChild) miniHost.appendChild(playerHost.firstChild);
+        document.getElementById('mini-title').textContent = currentVideo.title;
+        miniPlayer.classList.add('show');
+      };
+      document.getElementById('mini-expand').onclick = () => {
+        miniPlayer.classList.remove('show');
+        if (miniHost.firstChild) playerHost.appendChild(miniHost.firstChild);
+        watchOverlay.classList.add('open');
+      };
+      document.getElementById('mini-close').onclick = () => { miniPlayer.classList.remove('show'); unloadPlayer(); };
+      document.getElementById('btn-watch-close').onclick = () => { watchOverlay.classList.remove('open'); unloadPlayer(); };
+
+      (() => {
+        const head = document.getElementById('mini-head');
+        let dragging = false, ox = 0, oy = 0;
+        head.onpointerdown = e => {
+          if (e.target.closest('button')) return;
+          dragging = true; head.setPointerCapture(e.pointerId);
+          const r = miniPlayer.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top;
+        };
+        head.onpointermove = e => {
+          if (!dragging) return;
+          miniPlayer.style.left = Math.max(8, Math.min(window.innerWidth - miniPlayer.offsetWidth - 8, e.clientX - ox)) + 'px';
+          miniPlayer.style.top = Math.max(8, Math.min(window.innerHeight - miniPlayer.offsetHeight - 8, e.clientY - oy)) + 'px';
+          miniPlayer.style.right = 'auto'; miniPlayer.style.bottom = 'auto';
+        };
+        head.onpointerup = () => { dragging = false; };
+      })();
+
+      // ============================================================
+      // 12. REAL-ONLY COMMENTS (ZERO FAKE COMMENTS)
+      // ============================================================
+      async function loadRealComments(vid) {
+        const el = document.getElementById('cmt-list');
+        document.getElementById('cmt-count').textContent = '0';
+        el.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px 0;">Loading real comments...</div>`;
+
+        if (state.settings.localServerUrl) {
+          try {
+            const r = await fetchTimeout(`${state.settings.localServerUrl.replace(/\/$/, '')}/api/comments/${encodeURIComponent(vid)}`, 3500);
+            if (r.ok) { const d = await r.json(); if (d.comments?.length) { renderComments(d.comments); return; } }
+          } catch (_) {}
+        }
+
+        if (state.settings.ytApiKey) {
+          try {
+            const r = await fetchTimeout(`https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${encodeURIComponent(vid)}&maxResults=25&key=${encodeURIComponent(state.settings.ytApiKey)}`, 4000);
+            if (r.ok) {
+              const d = await r.json();
+              const list = (d.items || []).map(it => {
+                const s = it.snippet.topLevelComment.snippet;
+                return { author: s.authorDisplayName, avatar: s.authorProfileImageUrl || '', text: s.textOriginal, time: (s.publishedAt || '').slice(0, 10), likes: s.likeCount || 0 };
+              });
+              renderComments(list); return;
+            }
+          } catch (_) {}
+        }
+
+        try {
+          const jobs = [
+            ...PIPED_MIRRORS.map(b => fetchTimeout(`${b}/comments/${encodeURIComponent(vid)}`, 3500).then(r => r.ok ? r.json() : Promise.reject()).then(d => (d.comments || []).map(c => ({
+              author: c.author || 'User', avatar: c.thumbnail || '', text: c.commentText || '', time: c.commentedTime || '', likes: c.likeCount || 0
+            })))),
+            ...INVIDIOUS_MIRRORS.map(b => fetchTimeout(`${b}/api/v1/comments/${encodeURIComponent(vid)}`, 3500).then(r => r.ok ? r.json() : Promise.reject()).then(d => (d.comments || []).map(c => ({
+              author: c.author || 'User', avatar: (c.authorThumbnails && c.authorThumbnails[0]?.url) || '', text: c.content || '', time: c.publishedText || '', likes: c.likeCount || 0
+            }))))
+          ];
+          const res = await Promise.any(jobs);
+          if (currentVideo && currentVideo.id === vid && res.length) { renderComments(res); return; }
+        } catch (_) {}
+
+        if (currentVideo && currentVideo.id === vid) {
+          el.innerHTML = `
+            <div class="group-card">
+              <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Connect Live YouTube Comments</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Paste a free YouTube Data API v3 Key or run the local server.py engine to load 100% real YouTube comments and Google profile photos.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="inline-yt-key" class="inp" type="password" style="flex:1;min-width:170px;height:32px;font-size:12px;" placeholder="AIzaSy..." value="${esc(state.settings.ytApiKey || '')}" />
+                <button id="inline-yt-save" class="btn-primary" style="height:32px;font-size:11.5px;">Save & Load</button>
+                <button id="inline-dl-srv" class="btn-soft" style="height:32px;font-size:11.5px;">Download server.py</button>
+              </div>
+            </div>`;
+          el.querySelector('#inline-yt-save').onclick = () => {
+            const k = el.querySelector('#inline-yt-key').value.trim(); if (!k) return;
+            state.settings.ytApiKey = k; saveState(); syncUI(); loadRealComments(vid);
+          };
+          el.querySelector('#inline-dl-srv').onclick = () => downloadServerPy();
+        }
+      }
+
+      function renderComments(list) {
+        document.getElementById('cmt-count').textContent = String(list.length);
+        const el = document.getElementById('cmt-list'); el.innerHTML = '';
+        list.forEach(c => {
+          const d = document.createElement('div'); d.className = 'comment-card';
+          d.innerHTML = `
+            ${avatarHtml(c.avatar, c.author, 32)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;"><b>${esc(c.author)}</b> <span style="color:var(--muted);">${esc(c.time)}</span></div>
+              <div style="font-size:13px;margin-top:3px;line-height:1.4;white-space:pre-line;">${esc(c.text)}</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${fmtNum(c.likes)} likes</div>
+            </div>`;
+          el.appendChild(d);
+        });
+      }
+
+      // ============================================================
+      // 13. WEB AUDIO FX STUDIO
+      // ============================================================
+      let actx = null, eqNodes = [], bassNode = null, dryGain = null, wetGain = null, panner = null, masterGain = null, analyser = null;
+      let is8D = false, panPhase = 0;
+
+      function ensureAudioCtx() {
+        if (actx) { if (actx.state === 'suspended') actx.resume(); return actx; }
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        const freqs = [60, 230, 910, 3600, 14000];
+        eqNodes = freqs.map(f => { const b = actx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = 1; return b; });
+        bassNode = actx.createBiquadFilter(); bassNode.type = 'lowshelf'; bassNode.frequency.value = 95;
+        const conv = actx.createConvolver();
+        const len = actx.sampleRate * 2.0, buf = actx.createBuffer(2, len, actx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4); }
+        conv.buffer = buf;
+        dryGain = actx.createGain(); dryGain.gain.value = 1;
+        wetGain = actx.createGain(); wetGain.gain.value = 0;
+        panner = actx.createStereoPanner();
+        masterGain = actx.createGain(); masterGain.gain.value = 1;
+        analyser = actx.createAnalyser(); analyser.fftSize = 128;
+
+        for (let i = 0; i < eqNodes.length - 1; i++) eqNodes[i].connect(eqNodes[i + 1]);
+        eqNodes[4].connect(bassNode);
+        bassNode.connect(dryGain); bassNode.connect(conv); conv.connect(wetGain);
+        dryGain.connect(panner); wetGain.connect(panner);
+        panner.connect(masterGain); masterGain.connect(analyser); analyser.connect(actx.destination);
+
+        const panLoop = () => { if (is8D && panner) { panPhase += 0.025; panner.pan.value = Math.sin(panPhase); } requestAnimationFrame(panLoop); };
+        panLoop();
+        return actx;
+      }
+
+      function attachWebAudio(mediaEl) {
+        try { const ctx = ensureAudioCtx(); const src = ctx.createMediaElementSource(mediaEl); src.connect(eqNodes[0]); } catch (_) {}
+      }
+
+      function applyFX() {
+        const spd = parseFloat(document.getElementById('fx-speed').value);
+        const vol = parseFloat(document.getElementById('fx-vol').value);
+        const rev = parseFloat(document.getElementById('fx-reverb').value) / 100;
+        const bass = parseFloat(document.getElementById('fx-bass').value);
+        document.getElementById('fx-spd-v').textContent = spd.toFixed(2);
+        document.getElementById('fx-vol-v').textContent = vol;
+        document.getElementById('fx-rev-v').textContent = Math.round(rev * 100);
+        document.getElementById('fx-bass-v').textContent = bass;
+        if (activeVideoEl) { activeVideoEl.playbackRate = spd; activeVideoEl.preservesPitch = false; }
+        if (actx) { masterGain.gain.value = vol / 100; wetGain.gain.value = rev; dryGain.gain.value = 1 - rev * 0.4; bassNode.gain.value = bass; }
+      }
+
+      ['fx-speed', 'fx-vol', 'fx-reverb', 'fx-bass'].forEach(id => { document.getElementById(id).oninput = () => { ensureAudioCtx(); applyFX(); }; });
+      document.querySelectorAll('.eq-band').forEach(inp => { inp.oninput = () => { ensureAudioCtx(); eqNodes[Number(inp.dataset.band)].gain.value = parseFloat(inp.value); }; });
+      document.querySelectorAll('.fx-preset').forEach(btn => {
+        btn.onclick = () => {
+          ensureAudioCtx();
+          document.querySelectorAll('.fx-preset').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          const p = btn.dataset.preset;
+          document.getElementById('fx-speed').value = p === 'slowed' ? 0.82 : (p === 'nightcore' ? 1.25 : 1);
+          document.getElementById('fx-reverb').value = p === 'slowed' ? 58 : 0;
+          document.getElementById('fx-bass').value = p === 'bass' ? 14 : (p === 'slowed' ? 5 : 0);
+          is8D = p === '8d'; if (!is8D && panner) panner.pan.value = 0;
+          applyFX();
+        };
+      });
+      document.getElementById('btn-fx-reset').onclick = () => {
+        document.getElementById('fx-speed').value = 1; document.getElementById('fx-vol').value = 100;
+        document.getElementById('fx-reverb').value = 0; document.getElementById('fx-bass').value = 0;
+        is8D = false; if (panner) panner.pan.value = 0;
+        document.querySelectorAll('.eq-band').forEach(i => { i.value = 0; if (eqNodes[i.dataset.band]) eqNodes[i.dataset.band].gain.value = 0; });
+        applyFX();
+      };
+      document.getElementById('btn-fx-demo').onclick = () => launchStudioDemo();
+      document.getElementById('fx-file-inp').onchange = e => {
+        const f = e.target.files[0]; if (!f) return;
+        const url = URL.createObjectURL(f);
+        document.getElementById('w-title').textContent = f.name;
+        document.getElementById('w-ch-name').textContent = 'Local Media';
+        mountHTML5(url, 'Local HTML5 + Audio FX');
+      };
+
+      // ============================================================
+      // 14. WEATHER, AMBIENT CANVAS & LOCAL SERVER DOWNLOADS
+      // ============================================================
+      async function fetchWeather(lat, lon, city) {
+        try {
+          const r = await fetchTimeout(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m`, 4000);
+          if (!r.ok) return;
+          const d = await r.json(), cur = d.current;
+          const isF = state.settings.weatherUnit === 'F';
+          const t = isF ? Math.round(cur.temperature_2m * 9 / 5 + 32) : Math.round(cur.temperature_2m);
+          const fl = isF ? Math.round(cur.apparent_temperature * 9 / 5 + 32) : Math.round(cur.apparent_temperature);
+          const u = isF ? '°F' : '°C';
+          document.getElementById('w-ico').innerHTML = weatherSvg(cur.weather_code);
+          document.getElementById('w-temp').textContent = `${t}${u}`;
+          document.getElementById('w-city').textContent = city;
+          document.getElementById('weather-detail').innerHTML = `
+            <div style="display:flex;justify-content:center;margin-bottom:8px;transform:scale(1.8);">${weatherSvg(cur.weather_code)}</div>
+            <div style="font-size:28px;font-weight:800;">${t}${u}</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">${esc(city)} · Feels ${fl}${u} · Humidity ${cur.relative_humidity_2m}% · Wind ${Math.round(cur.wind_speed_10m)} km/h</div>`;
+        } catch (_) {}
+      }
+      document.getElementById('weather-search-form').onsubmit = async e => {
+        e.preventDefault();
+        const q = document.getElementById('weather-city-inp').value.trim(); if (!q) return;
+        try {
+          const r = await fetchTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`, 4000);
+          const d = await r.json(), hit = d.results?.[0];
+          if (hit) {
+            state.settings.weatherCity = hit.name; state.settings.weatherLat = hit.latitude; state.settings.weatherLon = hit.longitude;
+            saveState(); fetchWeather(hit.latitude, hit.longitude, hit.name);
+          }
+        } catch (_) {}
+      };
+      document.getElementById('btn-geo-weather').onclick = () => {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(pos => {
+          state.settings.weatherLat = pos.coords.latitude; state.settings.weatherLon = pos.coords.longitude; state.settings.weatherCity = 'Local';
+          saveState(); fetchWeather(pos.coords.latitude, pos.coords.longitude, 'Local');
+        });
+      };
+      document.getElementById('btn-unit-toggle').onclick = () => {
+        state.settings.weatherUnit = state.settings.weatherUnit === 'C' ? 'F' : 'C';
+        saveState(); fetchWeather(state.settings.weatherLat, state.settings.weatherLon, state.settings.weatherCity);
+      };
+
+      function startAmbientCanvas() {
+        const cvs = document.getElementById('ambient-canvas'), ctx = cvs.getContext('2d');
+        const pts = Array.from({ length: 30 }, () => ({ x: Math.random() * 1400, y: Math.random() * 900, vx: (Math.random() - 0.5) * 0.4, vy: 0.35 + Math.random() * 0.6, s: 1.5 + Math.random() * 2.2 }));
+        const resize = () => { cvs.width = window.innerWidth; cvs.height = window.innerHeight; };
+        resize(); window.addEventListener('resize', resize);
+        const pal = { snow: ['#e2e8f0', '#93c5fd'], novruz: ['#30d158', '#ff9f0a'], sakura: ['#fbcfe8', '#f9a8d4'], stars: ['#ffffff', '#94a3b8'] };
+        function tick() {
+          ctx.clearRect(0, 0, cvs.width, cvs.height);
+          const mode = state.settings.holiday;
+          if (mode && mode !== 'none') {
+            const cols = pal[mode] || pal.stars;
+            pts.forEach((p, i) => {
+              p.x += p.vx; p.y += mode === 'stars' ? 0.1 : p.vy;
+              if (p.y > cvs.height + 8) { p.y = -8; p.x = Math.random() * cvs.width; }
+              ctx.globalAlpha = 0.35; ctx.fillStyle = cols[i % cols.length];
+              ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill();
+            });
+          }
+          requestAnimationFrame(tick);
+        }
+        tick();
+      }
+
+      async function checkLocalServer() {
+        const pill = document.getElementById('srv-status-pill');
+        try {
+          const r = await fetchTimeout(`${state.settings.localServerUrl.replace(/\/$/, '')}/api/trending`, 2200);
+          if (r.ok) { pill.textContent = 'Connected'; pill.style.color = '#30d158'; return; }
+        } catch (_) {}
+        pill.textContent = 'Offline'; pill.style.color = 'var(--muted)';
+      }
+
+      function downloadText(filename, content) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
+        a.download = filename; a.click();
+      }
+      function downloadServerPy() {
+        if (location.protocol.startsWith('http')) {
+          const a = document.createElement('a');
+          a.href = location.origin + '/api/download/server.py';
+          a.download = 'server.py'; a.click();
+          showToast('server.py indiriliyor');
+        } else {
+          showToast('server.py proje klasorunde hazir: BASLAT.bat ile baslat');
+        }
+      }
+      document.getElementById('btn-dl-srv').onclick = downloadServerPy;
+      document.getElementById('btn-dl-req').onclick = () => downloadText('requirements.txt', 'fastapi\nuvicorn\nyt-dlp\n');
+
+      // ============================================================
+      // 15. MODALS, SETTINGS & UI SYNC
+      // ============================================================
+      const openModal = id => document.getElementById(id).classList.add('open');
+      const closeModal = id => document.getElementById(id).classList.remove('open');
+      document.querySelectorAll('[data-close-modal]').forEach(b => b.onclick = () => closeModal(b.dataset.closeModal));
+      document.querySelectorAll('.modal-bg').forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('open'); });
+
+      document.getElementById('btn-weather').onclick = () => openModal('weather-modal');
+      document.getElementById('btn-open-settings').onclick = () => { openModal('settings-modal'); checkLocalServer(); };
+      document.getElementById('btn-open-profile').onclick = () => {
+        document.getElementById('acc-name-inp').value = state.profile.name;
+        document.getElementById('acc-av-inp').value = state.profile.avatar;
+        openModal('profile-modal');
+      };
+
+      const langSel = document.getElementById('set-lang');
+      Object.entries(LANGS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v.name; langSel.appendChild(o); });
+      langSel.onchange = () => { state.settings.lang = langSel.value; saveState(); syncUI(); };
+
+      function toggleGlass() { state.settings.liquidGlass = !state.settings.liquidGlass; saveState(); syncUI(); }
+      document.getElementById('mode-toggle').onclick = toggleGlass;
+      document.getElementById('sw-glass').onclick = toggleGlass;
+
+      document.getElementById('set-region').onchange = e => { state.settings.region = e.target.value; saveState(); showToast('Region updated'); };
+      document.getElementById('set-holiday').onchange = e => { state.settings.holiday = e.target.value; saveState(); };
+      document.getElementById('set-bg-color').oninput = e => { state.settings.bgColor = e.target.value; saveState(); syncUI(); };
+      document.getElementById('btn-bg-reset').onclick = () => { state.settings.bgColor = '#000000'; saveState(); syncUI(); };
+
+      document.querySelectorAll('.logo-shp-btn').forEach(b => { b.onclick = () => { state.settings.logoShape = b.dataset.shp; saveState(); syncUI(); }; });
+      document.getElementById('btn-logo-reset').onclick = () => { state.settings.logoColor = '#000000'; saveState(); syncUI(); };
+      document.getElementById('set-logo-color').oninput = e => { state.settings.logoColor = e.target.value; saveState(); syncUI(); };
+      document.getElementById('set-logo-file').onchange = e => {
+        const f = e.target.files[0]; if (!f) return;
+        const rd = new FileReader(); rd.onload = () => { state.settings.customLogo = rd.result; saveState(); syncUI(); }; rd.readAsDataURL(f);
+      };
+      document.getElementById('btn-clear-logo').onclick = () => { state.settings.customLogo = ''; saveState(); syncUI(); };
+      document.getElementById('btn-save-key').onclick = () => { state.settings.ytApiKey = document.getElementById('set-yt-key').value.trim(); saveState(); showToast('API Key saved'); };
+      document.getElementById('btn-save-srv').onclick = () => { state.settings.localServerUrl = document.getElementById('set-srv-url').value.trim(); saveState(); checkLocalServer(); showToast('Testing Local Engine'); };
+
+      document.getElementById('btn-save-acc').onclick = () => {
+        state.profile.name = document.getElementById('acc-name-inp').value.trim() || 'AZR User';
+        state.profile.avatar = document.getElementById('acc-av-inp').value.trim();
+        saveState(); syncUI(); closeModal('profile-modal'); showToast('Account saved');
+      };
+      document.getElementById('acc-av-file').onchange = e => {
+        const f = e.target.files[0]; if (!f) return;
+        const rd = new FileReader(); rd.onload = () => { state.profile.avatar = rd.result; saveState(); syncUI(); }; rd.readAsDataURL(f);
+      };
+
+      function syncUI() {
+        const s = state.settings;
+        document.body.classList.toggle('classic-mode', !s.liquidGlass);
+        document.body.style.backgroundColor = s.bgColor || '#000000';
+        document.getElementById('opt-classic').classList.toggle('active', !s.liquidGlass);
+        document.getElementById('opt-glass').classList.toggle('active', s.liquidGlass);
+        document.getElementById('sw-glass').classList.toggle('on', s.liquidGlass);
+
+        const dict = LANGS[s.lang] || LANGS.en;
+        document.documentElement.lang = s.lang;
+        document.documentElement.dir = dict.rtl ? 'rtl' : 'ltr';
+        langSel.value = s.lang;
+        document.querySelectorAll('[data-i18n]').forEach(el => { if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n]; });
+        document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (dict[el.dataset.i18nPh]) el.placeholder = dict[el.dataset.i18nPh]; });
+
+        const fg = hexLuminance(s.logoColor) > 0.55 ? '#000000' : '#ffffff';
+        ['hdr-logo-badge', 'dock-logo-badge'].forEach((id, idx) => {
+          const el = document.getElementById(id);
+          if (idx === 0) el.className = `logo-badge logo-shape-${s.logoShape}`;
+          el.style.background = s.logoShape === 'raw' && idx === 0 ? 'transparent' : s.logoColor;
+          el.style.color = s.logoShape === 'raw' && idx === 0 ? '#ffffff' : fg;
+          el.innerHTML = s.customLogo ? `<img src="${esc(s.customLogo)}" alt="AZRTUBE" />` : EXACT_LOGO_SVG(idx === 0 ? 24 : 26);
+        });
+        document.querySelectorAll('.logo-shp-btn').forEach(b => b.classList.toggle('active', b.dataset.shp === s.logoShape));
+        document.getElementById('set-logo-color').value = s.logoColor;
+        document.getElementById('set-bg-color').value = s.bgColor;
+        document.getElementById('set-region').value = s.region;
+        document.getElementById('set-holiday').value = s.holiday;
+        document.getElementById('set-yt-key').value = s.ytApiKey;
+        document.getElementById('set-srv-url').value = s.localServerUrl;
+        updateFavicon(s.logoColor, fg);
+
+        const avBtn = document.getElementById('btn-open-profile');
+        if (state.profile.avatar) avBtn.innerHTML = `<img src="${esc(state.profile.avatar)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;" />`;
+        else avBtn.textContent = (state.profile.name || 'A').charAt(0).toUpperCase();
+      }
+
+      // ============================================================
+      // 16. ISOLATED BOOT SEQUENCE (ZERO STARTUP CRASHES)
+      // ============================================================
+      try { initCategories(); } catch (_) {}
+      // server.py üzerinden açılıldıysa akış sunucusu aynı adrestir (localhost:8765)
+      try { if (location.protocol.startsWith('http') && location.port === '8765') state.settings.localServerUrl = location.origin; } catch (_) {}
+      try { syncUI(); } catch (_) {}
+      try { syncPlayIcons(); } catch (_) {}
+      try { renderHomeFeed(); } catch (_) {}
+      try { renderMountainBar(); } catch (_) {}
+      try { startAmbientCanvas(); } catch (_) {}
+      try { fetchWeather(state.settings.weatherLat, state.settings.weatherLon, state.settings.weatherCity); } catch (_) {}
+      try {
+        requestAnimationFrame(() => dockSpring.moveTo(dockNav.querySelector('.dock-btn.active'), true));
+        window.addEventListener('resize', () => {
+          catSpring.moveTo(catRail.querySelector('.cat-btn.active'), true);
+          dockSpring.moveTo(dockNav.querySelector('.dock-btn.active'), true);
+        });
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

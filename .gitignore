@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+.venv/
+*.pyc
+cookies.txt
+
+# Node / Electron / Capacitor
+node_modules/
+www/
+dist-electron/
+dist-ios/
+build-ios/
+build-pyinstaller/
+sidecar/
+*.spec
+
+# Android
+android/app/build/
+android/.gradle/
+android/local.properties
+.gradle/
+
+# iOS (native proje macOS'da `npx cap add ios` ile uretilir; CI da oyle yapar)
+ios/
+.DS_Store
+
+# Çıktılar / günlükler
+*.log
+*.exe
+*.dmg
+*.zip
+*.ipa
+*.apk
