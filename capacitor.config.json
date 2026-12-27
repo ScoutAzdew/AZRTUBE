@@ -3,11 +3,12 @@
   "appName": "AZRTUBE",
   "webDir": "www",
   "server": {
-    "androidScheme": "https",
-    "iosScheme": "capacitor"
+    "androidScheme": "http",
+    "iosScheme": "capacitor",
+    "cleartext": true
   },
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": true
   },
   "ios": {
     "contentInset": "always"

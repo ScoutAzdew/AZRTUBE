@@ -1,8 +1,11 @@
 # AZRTUBE
 
 Reklamsız, **akış linki (stream) mantığı**yla çalışan açık kaynak video platformu:
-YouTube sayfasını gömmek yerine videonun doğrudan MP4/HLS akış linkini çözüp
+YouTube sayfasını gömmek yerine videonun doğrudan MP4 akış linkini çözüp
 kendi oynatıcısında oynatır.
+
+- **Əsl YouTube işləyişi:** canlı ana səhifə axını (region üzrə trend + yeni paylaşılanlar), işləyən axtarış (video + kanal), kanal profil səhifələri (avatar, banner, abunə sayı, təsvir, videolar), tövsiyələr, şərhlər, SponsorBlock.
+- **Reklamsız oynatma:** əvvəlcə yerli mühərrik (`yt-dlp` + `/api/proxy`), sonra Invidious DASH (dash.js istemciyə gömülüdür), ən sonda YouTube Embed ehtiyat rejimi.
 
 ![Platformlar](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android%20%7C%20iOS%20%7C%20Web-blue)
 ![Lisans](https://img.shields.io/badge/lisans-MIT-green)
@@ -16,8 +19,8 @@ Hamısı bir linkdə: **[AZRTUBE — son buraxılışı yüklə](releases/latest
 
 | Platform | Nasıl edinilir | Not |
 |---|---|---|
-| **Web (sunucusuz)** | `index.html` dosyasını aç | Akış Piped aynalarından çözülür |
-| **Web (yerel sunucu)** | `BASLAT.bat` → http://localhost:8765 | En güvenilir akış çözümü (yt-dlp) |
+| **Web (sunucusuz)** | `index.html` dosyasını aç | Feed/arama/kanal + DASH oynatma Invidious üzerinden; olmazsa Embed |
+| **Web (yerel sunucu)** | `BASLAT.bat` → http://localhost:8765 | En güvenilir: yt-dlp arama/feed/kanal + reklamsız MP4 proxy |
 | **Windows** | GitHub Releases'ten `.exe` (kurulumlu veya portable) | İmzalı değil; SmartScreen'de "Ek bilgi → Yine de çalıştır" |
 | **macOS** | GitHub Releases'ten `.dmg` | İmzalı/notarize değil; aşağıya bak |
 | **Android** | GitHub Releases'ten `.apk` | Doğrudan kurulur ("bilinmeyen kaynaklar" izni gerekir) |
@@ -104,27 +107,31 @@ sorun çıkarıyorsa `BASLAT.bat`'teki gibi `py` başlatıcısını kullan.
 
 | Motor | Ne oynatır | Reklam |
 |---|---|---|
-| **Akış Linki • Reklamsız** (varsayılan) | yt-dlp/Piped ile çözülen MP4 veya m3u8, HTML5 `<video>` | Yok; SponsorBlock segmentleri atlanır |
-| YouTube Embed / NoCookie | `youtube.com/embed/...` iframe | Reklam çıkabilir, atlama yapılamaz |
+| **Akış Linki • Reklamsız** (varsayılan) | yerel mühərrik `yt-dlp` MP4 + `/api/proxy` (Range), olmazsa Invidious DASH (dash.js), HTML5 `<video>` | Yok; SponsorBlock segmentləri atlanır |
+| YouTube Embed / NoCookie | `youtube.com/embed/...` iframe | Reklam çıka bilər, atlama yoxdur |
 | Audio FX / Local | Tarayıcı içi sentez / kendi dosyan | — |
 
-Çözme sırası: yerel sunucu (`/api/stream/{id}`) → Piped HLS/MP4 → Embed'e düşüş.
+Çözme sırası: yerel mühərrik (`/api/stream/{id}` → `/api/proxy/{id}`) → Invidious DASH (`/api/manifest/dash/id/{id}?local=true`) → YouTube Embed.
 
-Sunucu uçları: `/api/health`, `/api/search`, `/api/trending`,
-`/api/video/{id}`, **`/api/stream/{id}`** (akış linkinin özü),
-`/api/play/{id}` (307 yönlendirme), `/api/comments/{id}`,
-`/api/sponsorblock/{id}`.
+Mühərrik uçları: `/api/health`, `/api/search`, `/api/trending`, `/api/feed`,
+`/api/channel/{id}`, `/api/video/{id}`, **`/api/stream/{id}`** (akış linkinin özü),
+**`/api/proxy/{id}`** (Range destekli eyni-mənşəli media proxysi), `/api/play/{id}`,
+`/api/comments/{id}`, `/api/sponsorblock/{id}`.
 
-> YouTube 2026'da doğrudan MP4 linklerinde genelde 360p veriyor (yüksek
-> çözünürlükler SABR akışına taşındı). Arayüz bu durumda Piped'ın
-> uyarlanabilir kaliteli HLS akışını deneyip varsa onu oynatır.
-> Googlevideo linkleri ~6 saat geçerli ve IP'ye bağlıdır.
+> Masaüstü `.exe` içinde mühərrik hazırdır (`http://127.0.0.1:8765`). Mobil/brauzer
+> versiyasında mühərrik yoxdursa avtomatik Invidious DASH rejimi işə düşür
+> (`yt.chocolatemoo53.com`); Ayarlar → Engine URL ilə öz serverini də göstərə bilərsən
+> (məsələn `http://192.168.1.10:8765`). Feed region Ayarlar ekranından seçilir (standart `AZ`).
+>
+> YouTube 2026'da doğrudan MP4 linklerini 360p ilə məhdudlaşdırır; yüksək keyfiyyət
+> DASH axınındadır. Googlevideo linkleri ~6 saat geçerlidir ve IP'ye bağlıdır —
+> buna görə `server.py` proxysi eyni maşın/IP üzərindən oynadır.
 
 ## Proje yapısı
 
 ```
-index.html                  Arayüz (tek dosya: Liquid Glass/Classic, Shorts, Kitaplık, Audio FX)
-server.py                   Akış linki motoru (FastAPI + yt-dlp)
+index.html                  Arayüz (tek dosya: Liquid Glass/Classic, Shorts, kanal səhifələri, Audio FX; dash.js gömülü)
+server.py                   Akış linki motoru (FastAPI + yt-dlp + Invidious ehtiyat)
 electron/                   Masaüstü kabuğu (Windows/macOS) - gömülü sunucuyla açılır
 scripts/sync-www.mjs        index.html -> www/ (Capacitor)
 scripts/build-sidecar.mjs   server.py -> sidecar/server/ (PyInstaller)
@@ -140,3 +147,6 @@ BASLAT.bat                  Web sürümü için tek tık başlatıcı
 
 MIT — detaylar `LICENSE` dosyasında. Kişisel kullanım içindir; videoların
 telif hakları sahiplerine aittir, YouTube'un koşullarına uygun kullan.
+
+Üçüncü taraf: gömülü DASH oynatıcı **dash.js 4.7.4** (BSD-3-Clause,
+Dash Industry Forum) — lisans metni `index.html` içindeki script başlığındadır.
