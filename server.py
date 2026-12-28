@@ -25,10 +25,12 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from pathlib import Path
 
@@ -36,10 +38,23 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 
-try:
-    import yt_dlp
-except ImportError:  # pragma: no cover
-    yt_dlp = None
+# yt-dlp agir bir paketdir; ilk istifadeye qeder yuklemeyi gecikdiririk ki,
+# server daha tez acilsin (health/feed Invidious ile derhal cavab verir).
+yt_dlp = None
+
+
+def _ytdlp():
+    global yt_dlp
+    if yt_dlp is None:
+        try:
+            import yt_dlp as mod  # noqa: PLC0415
+        except ImportError as exc:  # pragma: no cover
+            raise HTTPException(
+                status_code=503,
+                detail="yt-dlp kurulu degil: pip install -r requirements.txt calistir",
+            ) from exc
+        yt_dlp = mod
+    return yt_dlp
 
 # PyInstaller ile paketlendiginde exe'nin yanindaki index.html kullanilir
 # (build-sidecar.mjs onu sidecar/server/ altina kopyalar).
@@ -65,7 +80,7 @@ UA = (
     "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 )
 
-app = FastAPI(title="AZRTUBE Akis Linki Motoru", version="1.2.0")
+app = FastAPI(title="AZRTUBE Akis Linki Motoru", version="1.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -78,6 +93,20 @@ app.add_middleware(
 _cache: dict[str, tuple[float, dict]] = {}
 CACHE_TTL = 240
 META_TTL = 600
+STREAM_TTL = 1800
+
+# Eyni video ucun eyni anda gelen sorgulari (video + Range proxy) birlesdiririk.
+_locks_guard = threading.Lock()
+_resolve_locks: dict[str, threading.Lock] = {}
+
+
+def _key_lock(key: str) -> threading.Lock:
+    with _locks_guard:
+        lock = _resolve_locks.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _resolve_locks[key] = lock
+        return lock
 
 
 def _cache_get(key: str):
@@ -125,11 +154,7 @@ _FLAT_OPTS = {
 
 
 def _require_ytdlp():
-    if yt_dlp is None:
-        raise HTTPException(
-            status_code=503,
-            detail="yt-dlp kurulu degil: pip install -r requirements.txt calistir",
-        )
+    return _ytdlp()
 
 
 # --------------------------------------------------------------------------- #
@@ -223,7 +248,7 @@ def _inv_video(e: dict) -> dict | None:
     return {
         "id": vid,
         "title": e.get("title") or "Video",
-        "channel": e.get("author") or "YouTube",
+        "channel": e.get("author") or "AZRTUBE",
         "channelId": e.get("authorId") or "",
         "channelAvatar": _thumb_avatar(e.get("authorThumbnails")),
         "cat": "Trending",
@@ -245,7 +270,7 @@ def _map_entry(e: dict) -> dict | None:
     return {
         "id": vid,
         "title": e.get("title") or "Video",
-        "channel": e.get("channel") or e.get("uploader") or "YouTube",
+        "channel": e.get("channel") or e.get("uploader") or "AZRTUBE",
         "channelId": e.get("channel_id") or e.get("channelId") or "",
         "channelHandle": e.get("uploader_id") or "",
         "channelAvatar": _https(e.get("uploader_avatar") or e.get("channel_avatar") or ""),
@@ -260,8 +285,8 @@ def _map_entry(e: dict) -> dict | None:
 
 
 def _extract(url: str, extra: dict | None = None) -> dict:
-    _require_ytdlp()
-    with yt_dlp.YoutubeDL(_ydl(extra)) as ydl:
+    mod = _require_ytdlp()
+    with mod.YoutubeDL(_ydl(extra)) as ydl:
         return ydl.extract_info(url, download=False)
 
 
@@ -277,20 +302,43 @@ def home():
 
 @app.get("/api/health")
 def health():
-    version = getattr(yt_dlp, "version", None).__version__ if yt_dlp else None
+    version = getattr(getattr(yt_dlp, "version", None), "__version__", None)
     return {
         "ok": True,
         "engine": True,
         "yt_dlp": version,
         "cookies": Path(COOKIES_FILE).is_file(),
         "service": "AZRTUBE Akis Linki Motoru",
-        "version": "1.2.0",
+        "version": "1.3.0",
     }
 
 
 # --------------------------------------------------------------------------- #
 # Arama / trend / canli akis / video bilgisi / kanal
 # --------------------------------------------------------------------------- #
+def _inv_search(q: str, typ: str, timeout: float = 8) -> list:
+    inv = _inv_get(f"/api/v1/search?q={urllib.parse.quote(q)}&type={typ}", timeout=timeout)
+    return inv if isinstance(inv, list) else []
+
+
+def _inv_channel_cards(channels: list) -> list[dict]:
+    out = []
+    for c in channels[:6]:
+        if isinstance(c, dict) and c.get("authorId"):
+            out.append(
+                {
+                    "id": c.get("authorId"),
+                    "name": c.get("author") or "Channel",
+                    "handle": c.get("channelHandle") or "",
+                    "subs": fmt_subs(c.get("subCount")),
+                    "videoCount": c.get("videoCount") or 0,
+                    "avatar": _thumb_avatar(c.get("authorThumbnails")),
+                    "description": (c.get("description") or "")[:160],
+                }
+            )
+    return out
+
+
 @app.get("/api/search")
 def search(q: str = Query(..., min_length=1), limit: int = 24):
     q = q.strip()
@@ -299,47 +347,32 @@ def search(q: str = Query(..., min_length=1), limit: int = 24):
     if hit := _cache_get(key):
         return hit
 
-    items: list[dict] = []
-    source = ""
-    error = ""
-    if yt_dlp is not None:
+    # Invidious eyni anda video + kanal axtarisini qaytarir (~1 san); yt-dlp yalniz ehtiyatdir.
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        fv = ex.submit(_inv_search, q, "video", 8)
+        fc = ex.submit(_inv_search, q, "channel", 8)
+        try:
+            inv_videos = fv.result()
+        except Exception:
+            inv_videos = []
+        try:
+            inv_channels = fc.result()
+        except Exception:
+            inv_channels = []
+
+    items = [m for m in (_inv_video(e) for e in inv_videos) if m][:limit]
+    source = "invidious" if items else ""
+    ch_items = _inv_channel_cards(inv_channels)
+
+    if not items:
         try:
             info = _extract(f"ytsearch{limit}:{q}", dict(_FLAT_OPTS, playlistend=limit))
             items = [m for m in (_map_entry(e) for e in (info.get("entries") or [])) if m]
-            source = "yt-dlp"
-        except Exception as exc:
-            error = str(exc)
-
-    channels = _inv_get(
-        f"/api/v1/search?q={urllib.parse.quote(q)}&type=channel", timeout=8
-    )
-    ch_items = []
-    if isinstance(channels, list):
-        for c in channels[:6]:
-            if c.get("authorId"):
-                ch_items.append(
-                    {
-                        "id": c.get("authorId"),
-                        "name": c.get("author") or "Channel",
-                        "handle": c.get("channelHandle") or "",
-                        "subs": fmt_subs(c.get("subCount")),
-                        "videoCount": c.get("videoCount") or 0,
-                        "avatar": _thumb_avatar(c.get("authorThumbnails")),
-                        "description": (c.get("description") or "")[:160],
-                    }
-                )
-
-    if not items:
-        inv = _inv_get(
-            f"/api/v1/search?q={urllib.parse.quote(q)}&type=video", timeout=12
-        )
-        if isinstance(inv, list):
-            items = [m for m in (_inv_video(e) for e in inv) if m][:limit]
             if items:
-                source = "invidious"
-
-    if not items and error:
-        raise HTTPException(status_code=502, detail=f"Arama basarisiz: {error}")
+                source = "yt-dlp"
+        except Exception as exc:
+            if not ch_items:
+                raise HTTPException(status_code=502, detail=f"Arama basarisiz: {exc}") from exc
 
     return _cache_set(
         key,
@@ -348,13 +381,8 @@ def search(q: str = Query(..., min_length=1), limit: int = 24):
     )
 
 
-@app.get("/api/trending")
-def trending(region: str = "AZ", limit: int = 24):
-    region = (region or "AZ").upper()[:2]
-    key = f"trending:{region}:{limit}"
-    if hit := _cache_get(key):
-        return hit
-    inv = _inv_get(f"/api/v1/trending?region={region}", timeout=10)
+def _fetch_trending(region: str, limit: int) -> list[dict]:
+    inv = _inv_get(f"/api/v1/trending?region={region}", timeout=8)
     items: list[dict] = []
     if isinstance(inv, list):
         items = [m for m in (_inv_video(e) for e in inv) if m][:limit]
@@ -365,29 +393,48 @@ def trending(region: str = "AZ", limit: int = 24):
             items = [m for m in (_map_entry(e) for e in (info.get("entries") or [])) if m]
         except Exception:
             items = []
+    return items
+
+
+@app.get("/api/trending")
+def trending(region: str = "AZ", limit: int = 24):
+    region = (region or "AZ").upper()[:2]
+    key = f"trending:{region}:{limit}"
+    if hit := _cache_get(key):
+        return hit
+    items = _fetch_trending(region, limit)
     return _cache_set(key, {"items": items, "region": region, "source": "invidious+yt-dlp"}, ttl=300)
 
 
 @app.get("/api/feed")
 def feed(region: str = "AZ", q: str = "", limit: int = 36):
-    """Ana sayfa akisi: trend + en yeni paylasilan videolar."""
+    """Ana sayfa akisi: trend + en yeni paylasilan videolar (paralel)."""
     region = (region or "AZ").upper()[:2]
     key = f"feed:{region}:{q.lower()}:{limit}"
     if hit := _cache_get(key):
         return hit
+    latest_path = (
+        f"/api/v1/search?q={urllib.parse.quote(q or 'news')}&type=video&sort_by=upload_date"
+    )
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        ft = ex.submit(_fetch_trending, region, limit)
+        fl = ex.submit(_inv_get, latest_path, 8)
+        try:
+            trend = ft.result()
+        except Exception:
+            trend = []
+        try:
+            inv = fl.result()
+        except Exception:
+            inv = None
+
     merged: dict[str, dict] = {}
-    trend = trending(region=region, limit=limit).get("items") or []
     for v in trend:
         merged[v["id"]] = dict(v, cat="Trending")
-
     latest: list[dict] = []
-    inv = _inv_get(
-        f"/api/v1/search?q={urllib.parse.quote(q or 'news')}&type=video&sort_by=upload_date",
-        timeout=10,
-    )
     if isinstance(inv, list):
         latest = [m for m in (_inv_video(e) for e in inv) if m]
-    if not latest and yt_dlp is not None:
+    if not latest:
         try:
             term = q or "today"
             info = _extract(f"ytsearch24:{term}", dict(_FLAT_OPTS, playlistend=24))
@@ -415,42 +462,47 @@ def channel(cid: str, limit: int = 30):
         return hit
 
     resolved = cid if cid.startswith("UC") and len(cid) == 24 else ""
-    # 1) Kanal bilgisi (avatar, banner, abune, tesvir)
     info = None
-    if resolved:
-        info = _inv_get(f"/api/v1/channels/{resolved}", timeout=10)
-    if not info:
+    if not resolved:
         q = cid.lstrip("@").strip()
-        found = _inv_get(
-            f"/api/v1/search?q={urllib.parse.quote(q)}&type=channel", timeout=8
-        )
+        found = _inv_get(f"/api/v1/search?q={urllib.parse.quote(q)}&type=channel", timeout=8)
         if isinstance(found, list) and found:
             first = found[0]
             resolved = first.get("authorId") or resolved
-            info = _inv_get(f"/api/v1/channels/{resolved}", timeout=10) if resolved else None
-            if not info:
+            if not resolved:
                 info = first
 
+    yt_url = (
+        f"https://www.youtube.com/channel/{resolved}/videos"
+        if resolved
+        else f"https://www.youtube.com/{cid if cid.startswith('@') else '@' + cid.lstrip('@')}/videos"
+    )
     videos: list[dict] = []
     yt_meta: dict = {}
-    yt_url = f"https://www.youtube.com/channel/{resolved}/videos" if resolved else ""
-    if not resolved:
-        handle = cid if cid.startswith("@") else f"@{cid.lstrip('@')}"
-        yt_url = f"https://www.youtube.com/{handle}/videos"
-    if yt_dlp is not None:
+    # Kanal melumati (Invidious) + videolar (yt-dlp) eyni anda yuklenir.
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        fi = ex.submit(_inv_get, f"/api/v1/channels/{resolved}", 8) if resolved else None
+        fy = ex.submit(_extract, yt_url, dict(_FLAT_OPTS, playlistend=limit))
         try:
-            yinfo = _extract(yt_url, dict(_FLAT_OPTS, playlistend=limit))
-            yt_meta = yinfo
-            resolved = resolved or yinfo.get("channel_id") or ""
-            videos = [m for m in (_map_entry(e) for e in (yinfo.get("entries") or [])) if m]
+            yinfo = fy.result() or {}
         except Exception:
-            videos = []
+            yinfo = {}
+        try:
+            inv_info = fi.result() if fi else None
+        except Exception:
+            inv_info = None
+    if isinstance(inv_info, dict) and inv_info.get("author"):
+        info = inv_info
+    if yinfo:
+        yt_meta = yinfo
+        resolved = resolved or yinfo.get("channel_id") or ""
+        videos = [m for m in (_map_entry(e) for e in (yinfo.get("entries") or [])) if m]
 
     if resolved and not info:
         info = _inv_get(f"/api/v1/channels/{resolved}", timeout=8)
 
     if not videos and resolved:
-        vids = _inv_get(f"/api/v1/channels/{resolved}/videos?page=1", timeout=10)
+        vids = _inv_get(f"/api/v1/channels/{resolved}/videos?page=1", timeout=8)
         if isinstance(vids, dict):
             videos = [m for m in (_inv_video(e) for e in (vids.get("videos") or [])) if m][:limit]
     if not videos and info:
@@ -495,7 +547,7 @@ def video_info(vid: str):
         payload = {
             "id": vid,
             "title": inv.get("title") or "",
-            "channel": inv.get("author") or "YouTube",
+            "channel": inv.get("author") or "AZRTUBE",
             "channelId": inv.get("authorId") or "",
             "channelAvatar": _thumb_avatar(inv.get("authorThumbnails")),
             "channelSubs": inv.get("subCountText") or "",
@@ -528,7 +580,7 @@ def video_info(vid: str):
     payload = {
         "id": vid,
         "title": info.get("title") or "",
-        "channel": info.get("uploader") or info.get("channel") or "YouTube",
+        "channel": info.get("uploader") or info.get("channel") or "AZRTUBE",
         "channelId": info.get("channel_id") or "",
         "channelAvatar": info.get("uploader_avatar") or "",
         "channelSubs": fmt_subs(info.get("channel_follower_count")),
@@ -614,11 +666,13 @@ def _pick_stream(info: dict) -> dict:
     raise HTTPException(status_code=502, detail="Bu video icin oynatilabilir akis bulunamadi")
 
 
+# Yalniz tv_simply (ve ehtiyatda mweb/tv) oynadila bilen birlesik mp4 qaytarir.
+# (android_vr suretlidir, amma URL-i "bytes=0-" acik araliqda 403 verir.)
+# Her namized URL 2 baytliq acik-araliq Range ile yoxlanilir.
 _STREAM_CLIENTS = [
     ["tv_simply"],
     ["mweb"],
-    ["android", "tv", "web"],
-    ["web_embedded"],
+    ["tv"],
 ]
 _STREAM_FORMAT = (
     "best[protocol^=https][ext=mp4][vcodec^=avc1][acodec!=none]"
@@ -627,37 +681,10 @@ _STREAM_FORMAT = (
 )
 
 
-def _resolve_stream(vid: str) -> dict:
-    key = f"stream:{vid}"
-    if key in _cache:
-        hit = _cache.get(key)
-        if hit and time.time() - hit[0] < hit[1].get("_ttl", CACHE_TTL):
-            return dict(hit[1])
-    info = None
-    last_err: Exception | None = None
-    for clients in _STREAM_CLIENTS:
-        try:
-            info = _extract(
-                f"https://www.youtube.com/watch?v={vid}",
-                {
-                    "format": _STREAM_FORMAT,
-                    "extractor_args": {"youtube": {"player_client": clients}},
-                },
-            )
-            if info and (info.get("formats") or info.get("url")):
-                break
-            info = None
-        except Exception as exc:
-            last_err = exc
-            info = None
-    if not info:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Akis cozulemedi: {last_err}" if last_err else "Akis cozulemedi",
-        )
+def _make_stream_payload(vid: str, info: dict) -> dict:
     picked = _pick_stream(info)
     headers = picked.pop("headers", {}) or {}
-    payload = {
+    return {
         "id": vid,
         "title": info.get("title") or "",
         "channel": info.get("uploader") or info.get("channel") or "",
@@ -666,8 +693,74 @@ def _resolve_stream(vid: str) -> dict:
         "_headers": headers,
         **picked,
     }
-    _cache_set(key, payload, ttl=CACHE_TTL)
-    return payload
+
+
+def _attempt_stream(vid: str, clients: list[str]) -> dict | None:
+    info = _extract(
+        f"https://www.youtube.com/watch?v={vid}",
+        {
+            "format": _STREAM_FORMAT,
+            "extractor_args": {"youtube": {"player_client": clients}},
+        },
+    )
+    if not info or not (info.get("formats") or info.get("url")):
+        return None
+    return _make_stream_payload(vid, info)
+
+
+def _stream_url_ok(payload: dict) -> bool:
+    """URL-in həqiqətən oynadığını 2 baytlıq Range sorğusu ilə yoxlayır (403-ləri tez tutur)."""
+    if payload.get("protocol") != "mp4":
+        return True
+    headers = {
+        k: v
+        for k, v in (payload.get("_headers") or {}).items()
+        if k.lower()
+        not in ("host", "content-length", "range", "accept-encoding", "connection")
+    }
+    if not any(k.lower() == "user-agent" for k in headers):
+        headers["User-Agent"] = UA
+    headers["Range"] = "bytes=0-"
+    try:
+        req = urllib.request.Request(payload["url"], headers=headers)
+        with urllib.request.urlopen(req, timeout=6) as resp:  # noqa: S310
+            return getattr(resp, "status", 200) in (200, 206) and len(resp.read(2)) == 2
+    except Exception:
+        return False
+
+
+def _resolve_stream(vid: str) -> dict:
+    key = f"stream:{vid}"
+    if hit := _cache_get(key):
+        return hit
+    with _key_lock(key):
+        if hit := _cache_get(key):
+            return hit
+        winner = None
+        hls_backup = None
+        errors: list = []
+        for clients in _STREAM_CLIENTS:
+            try:
+                cand = _attempt_stream(vid, clients)
+            except Exception as exc:
+                errors.append(exc)
+                continue
+            if not cand:
+                continue
+            if _stream_url_ok(cand):
+                winner = cand
+                break
+            if cand.get("protocol") != "mp4" and hls_backup is None:
+                hls_backup = cand
+            errors.append(f"{clients[0]} URL islemedi")
+        result = winner or hls_backup
+        if not result:
+            detail = (
+                f"Akis cozulemedi: {errors[0]}" if errors else "Akis cozulemedi"
+            )
+            raise HTTPException(status_code=502, detail=detail)
+        _cache_set(key, result, ttl=STREAM_TTL)
+        return result
 
 
 def _public_stream(payload: dict) -> dict:

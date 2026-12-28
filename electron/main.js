@@ -1,8 +1,9 @@
 // AZRTUBE desktop (Windows / macOS) - Electron main process
 // İşleyiş:
-//  1) Yanına gömülü akış sunucusu (PyInstaller ile paketlenmiş server.py) varsa onu başlatır,
-//     sağlık kontrolü başarılı olunca uygulamayı http://127.0.0.1:8765 üzerinden açar.
-//  2) Sunucu yoksa/başlamazsa arayüzü dosya olarak açar (Piped üzerinden sunucusuz mod).
+//  1) Pəncərə dərhal yüngül "yüklənir" ekranı ilə açılır (boş qara ekran gözlənilmir).
+//  2) Yanına gömülü akış sunucusu (PyInstaller ile paketlenmiş server.py) başladılır,
+//     sağlık kontrolü başarılı olunca uygulama http://127.0.0.1:8765 üzerinden açılır.
+//  3) Sunucu yoksa/başlamazsa arayüzü dosya olarak açar (Invidious rejimi).
 const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -11,6 +12,17 @@ const { spawn } = require('child_process');
 
 let mainWindow = null;
 let serverProc = null;
+
+const LOADING_HTML =
+  '<!doctype html><html><head><meta charset="utf-8"><style>' +
+  'html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}' +
+  '.wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}' +
+  '.ring{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:#fff;animation:sp .8s linear infinite}' +
+  '@keyframes sp{to{transform:rotate(360deg)}}' +
+  '.brand{font-size:18px;font-weight:700;letter-spacing:.28em;text-indent:.28em}' +
+  '.sub{font-size:12px;color:#8e8e93;letter-spacing:.04em}' +
+  '</style></head><body><div class="wrap"><div class="ring"></div><div class="brand">AZRTUBE</div><div class="sub">Yüklənir...</div></div></body></html>';
+const LOADING_URL = 'data:text/html;charset=utf-8,' + encodeURIComponent(LOADING_HTML);
 
 function bundledServerBinary() {
   const exeName = process.platform === 'win32' ? 'server.exe' : 'server';
@@ -23,26 +35,29 @@ function bundledServerBinary() {
   return candidates.find((p) => fs.existsSync(p)) || null;
 }
 
-function waitForHealth(timeoutMs) {
+function waitForHealth(timeoutMs, intervalMs = 400) {
   return new Promise((resolve) => {
     const started = Date.now();
     const attempt = () => {
       const req = http.get('http://127.0.0.1:8765/api/health', (res) => {
         res.resume();
-        resolve(res.statusCode === 200);
+        if (res.statusCode === 200) resolve(true);
+        else retry();
       });
-      req.on('error', () => {
+      req.on('error', retry);
+      req.setTimeout(1200, () => req.destroy(new Error('timeout')));
+      function retry() {
         if (Date.now() - started > timeoutMs) resolve(false);
-        else setTimeout(attempt, 400);
-      });
-      req.setTimeout(1500, () => req.destroy(new Error('timeout')));
+        else setTimeout(attempt, intervalMs);
+      }
     };
     attempt();
   });
 }
 
 async function ensureStreamServer() {
-  if (await waitForHealth(1200)) return true; // kullanici kendi BASLAT.bat sunucusunu calistirmiş olabilir
+  // Kullanici kendi BASLAT.bat sunucusunu calistirmis ola biler: kisa yoxlama.
+  if (await waitForHealth(250, 90)) return true;
   const binary = bundledServerBinary();
   if (!binary) return false;
   try {
@@ -51,7 +66,7 @@ async function ensureStreamServer() {
   } catch (_) {
     return false;
   }
-  return waitForHealth(20000);
+  return waitForHealth(20000, 150);
 }
 
 async function createWindow() {
@@ -63,6 +78,7 @@ async function createWindow() {
     title: 'AZRTUBE',
     autoHideMenuBar: true,
     backgroundColor: '#000000',
+    show: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -76,9 +92,12 @@ async function createWindow() {
     return { action: 'deny' };
   });
 
+  // Pəncərə dərhal görünür: əvvəlcə yüngül yüklənmə ekranı.
+  mainWindow.loadURL(LOADING_URL).catch(() => {});
+
   if (await ensureStreamServer()) {
-    mainWindow.loadURL('http://127.0.0.1:8765');
-  } else {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.loadURL('http://127.0.0.1:8765');
+  } else if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
   }
 

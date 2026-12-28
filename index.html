@@ -12,7 +12,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 
   <style>
     :root {
@@ -667,11 +667,11 @@
         </nav>
 
         <div id="dock-search-pill">
-          <button id="dock-search-trigger" title="Search or paste YouTube URL">
+          <button id="dock-search-trigger" title="Search or paste video URL">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
           </button>
           <form id="dock-search-form">
-            <input id="dock-search-inp" type="text" autocomplete="off" data-i18n-ph="searchPlaceholder" placeholder="Search or paste any YouTube URL..." />
+            <input id="dock-search-inp" type="text" autocomplete="off" data-i18n-ph="searchPlaceholder" placeholder="Search or paste any video link..." />
             <button type="button" id="dock-search-clear" style="display:none;width:28px;height:28px;border-radius:50%;background:var(--surface-2);font-size:12px;">✕</button>
             <button type="submit" class="btn-primary" style="height:36px;padding:0 14px;font-size:12px;flex-shrink:0;" data-i18n="search">Search</button>
           </form>
@@ -723,7 +723,7 @@
 
             <!-- HONEST SANDBOX DIAGNOSTIC BANNER -->
             <div id="sandbox-diag" class="diag-banner">
-              <span data-i18n="sandboxHint">Sandboxed preview detected: YouTube may block iframes without a real domain. Host on GitHub Pages/localhost for normal embeds, or test real Audio FX right now with a local file or Studio Demo.</span>
+              <span data-i18n="sandboxHint">Preview mode detected: some external players may be blocked without a real domain. Host on GitHub Pages/localhost for full playback, or test real Audio FX right now with a local file or Studio Demo.</span>
               <div style="display:flex;gap:6px;">
                 <button id="btn-diag-demo" class="btn-primary" style="height:28px;padding:0 10px;font-size:11px;">Studio Demo + FX</button>
                 <button id="btn-diag-local" class="btn-soft" style="height:28px;padding:0 10px;font-size:11px;">Load .mp4/.mp3</button>
@@ -938,16 +938,16 @@
           </div>
         </div>
 
-        <!-- 5. Real YouTube Data API v3, Premium, Admin & GitHub APK -->
+        <!-- 5. Video API Key, Engine, Premium, Admin & GitHub APK -->
         <div>
           <div class="sec-label">API, PREMIUM & ADMIN</div>
           <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-            <div style="font-size:12.5px;font-weight:600;">YouTube Data API v3 Key (Real Comments & Search)</div>
+            <div style="font-size:12.5px;font-weight:600;">Video API Key (Comments & Search)</div>
             <div style="display:flex;gap:8px;">
               <input id="yt-api-inp" type="password" class="inp" style="height:34px;" placeholder="AIzaSy..." />
               <button id="btn-yt-api-save" class="btn-primary" style="height:34px;padding:0 14px;font-size:12px;" data-i18n="save">Save</button>
             </div>
-            <div style="font-size:11px;color:var(--muted);">Stored locally in your browser. Enables 100% real YouTube comments without proxy limits.</div>
+            <div style="font-size:11px;color:var(--muted);">Stored locally in your browser. Enables real comments without proxy limits.</div>
           </div>
 
           <div class="group-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
@@ -969,7 +969,7 @@
               <button data-set="sponsorblock" class="ios-sw" role="switch" aria-checked="true"><span></span></button>
             </div>
             <div class="group-row">
-              <div><div class="row-title">Return YouTube Dislike</div><div class="row-desc">Live like/dislike ratio bar</div></div>
+              <div><div class="row-title">Like / Dislike Ratio</div><div class="row-desc">Live like/dislike ratio bar</div></div>
               <button data-set="returnDislike" class="ios-sw" role="switch" aria-checked="true"><span></span></button>
             </div>
             <button id="btn-open-admin" class="group-row" style="width:100%;text-align:start;">
@@ -1220,7 +1220,7 @@ The copyright in this software is being made available under the BSD License, in
       const I18N = {
         en: {
           navHome: 'Home', navShorts: 'Shorts', navSubs: 'Subscriptions', navLibrary: 'Library',
-          search: 'Search', searchPlaceholder: 'Search or paste any YouTube URL...', clear: 'Clear',
+          search: 'Search', searchPlaceholder: 'Search or paste a video link...', clear: 'Clear',
           settings: 'Settings', langAndLook: 'LANGUAGE & APPEARANCE', language: 'Language',
           langDesc: 'Auto-detects browser/account language', glassDesc: 'Turn off for crisp Classic matte mode',
           replayIntro: 'Replay opening animation', logoStyle: 'LOGO SHAPE & COLOR', bgAndPhoto: 'BACKGROUND COLOR & WALLPAPER',
@@ -1232,12 +1232,12 @@ The copyright in this software is being made available under the BSD License, in
           newest: 'Newest', writeComment: 'Add a local note or comment...', post: 'Post', upNext: 'UP NEXT FOR YOU',
           history: 'History', liked: 'Liked', yourInterests: 'Your interests:', wind: 'Wind', humidity: 'Humidity',
           searchCity: 'Search city...', go: 'Go', autoLoc: 'Auto-detect location', close: 'Close',
-          sandboxHint: 'Sandboxed preview detected: YouTube may block iframes without a real domain. Host on GitHub Pages/localhost for normal embeds, or test real Audio FX right now with a local file or Studio Demo.',
+          sandboxHint: 'Preview mode detected: some external players may be blocked without a real domain. Host on GitHub Pages/localhost for full playback, or test real Audio FX right now with a local file or Studio Demo.',
           cats: ['For You', 'Trending', 'Music', 'Gaming', 'Tech', 'Science', 'Cars', 'Sports', 'Cinema', 'Design']
         },
         az: {
           navHome: 'Əsas', navShorts: 'Shorts', navSubs: 'Abunələr', navLibrary: 'Kitabxana',
-          search: 'Axtar', searchPlaceholder: 'Axtar və ya YouTube linki yapışdır...', clear: 'Təmizlə',
+          search: 'Axtar', searchPlaceholder: 'Axtar və ya video linki yapışdır...', clear: 'Təmizlə',
           settings: 'Parametrlər', langAndLook: 'DİL VƏ GÖRÜNÜŞ', language: 'Dil',
           langDesc: 'Brauzer / hesab dilini avtomatik tanıyır', glassDesc: 'Söndürdükdə Classic mat rejim aktiv olur',
           replayIntro: 'Açılış animasiyasını təkrar izlə', logoStyle: 'LOQO FORMASI VƏ RƏNGİ', bgAndPhoto: 'ARXA FON RƏNGİ VƏ ŞƏKLİ',
@@ -1249,19 +1249,19 @@ The copyright in this software is being made available under the BSD License, in
           newest: 'Ən yeni', writeComment: 'Şərh yaz...', post: 'Göndər', upNext: 'SƏNİN ÜÇÜN NÖVBƏTİ',
           history: 'Tarixçə', liked: 'Bəyənilənlər', yourInterests: 'Maraqların:', wind: 'Külək', humidity: 'Rütubət',
           searchCity: 'Şəhər axtar...', go: 'Get', autoLoc: 'Yeri avtomatik tap', close: 'Bağla',
-          sandboxHint: 'Preview mühiti aşkarlandı: YouTube real domen olmadan iframe-ləri bloklaya bilər. GitHub Pages-ə yüklədikdə normal açılır; real Səs FX-i (Slowed+Reverb) indi lokal fayl və ya Studio Demo ilə test edə bilərsən.',
+          sandboxHint: 'Preview mühiti aşkarlandı: bəzi xarici oynadıcılar real domen olmadan bloklana bilər. GitHub Pages-ə yüklədikdə normal açılır; real Səs FX-i (Slowed+Reverb) indi lokal fayl və ya Studio Demo ilə test edə bilərsən.',
           cats: ['Sənin üçün', 'Trend', 'Musiqi', 'Oyun', 'Texnologiya', 'Elm', 'Avtomobil', 'İdman', 'Kino', 'Dizayn']
         },
         tr: {
           navHome: 'Ana Sayfa', navShorts: 'Shorts', navSubs: 'Abonelikler', navLibrary: 'Kitaplık',
-          search: 'Ara', searchPlaceholder: 'Ara veya YouTube bağlantısı yapıştır...', clear: 'Temizle',
+          search: 'Ara', searchPlaceholder: 'Ara veya video bağlantısı yapıştır...', clear: 'Temizle',
           settings: 'Ayarlar', language: 'Dil', replayIntro: 'Açılış animasyonunu izle',
           audioFxStudio: 'Ses FX Stüdyosu', comments: 'Yorumlar', subscribe: 'Abone Ol', subscribed: 'Abone Olundu',
           cats: ['Senin İçin', 'Trend', 'Müzik', 'Oyun', 'Teknoloji', 'Bilim', 'Otomobil', 'Spor', 'Sinema', 'Tasarım']
         },
         ru: {
           navHome: 'Главная', navShorts: 'Shorts', navSubs: 'Подписки', navLibrary: 'Библиотека',
-          search: 'Поиск', searchPlaceholder: 'Поиск или ссылка YouTube...', clear: 'Очистить',
+          search: 'Поиск', searchPlaceholder: 'Поиск или ссылка на видео...', clear: 'Очистить',
           settings: 'Настройки', language: 'Язык', replayIntro: 'Повторить заставку',
           audioFxStudio: 'Аудио FX Студия', comments: 'Комментарии', subscribe: 'Подписаться', subscribed: 'Вы подписаны',
           cats: ['Для вас', 'В тренде', 'Музыка', 'Игры', 'Технологии', 'Наука', 'Авто', 'Спорт', 'Кино', 'Дизайн']
@@ -1467,7 +1467,7 @@ The copyright in this software is being made available under the BSD License, in
         const ths = Array.isArray(e.authorThumbnails) ? e.authorThumbnails : [];
         const th = ths.length ? ths[Math.floor(ths.length / 2)] : null;
         return {
-          id: e.videoId || e.id || '', title: e.title || 'Video', channel: e.author || e.channel || 'YouTube',
+          id: e.videoId || e.id || '', title: e.title || 'Video', channel: e.author || e.channel || 'AZRTUBE',
           channelId: e.authorId || e.channelId || '', channelAvatar: httpsUrl((th && th.url) || ''),
           cat: e.cat || 'Trending', views: live ? 'LIVE' : (e.viewCountText || fmtViews(e.viewCount)),
           age: e.publishedText || e.age || '', duration: live ? 'LIVE' : (e.duration || fmtDur(sec)),
@@ -1478,7 +1478,7 @@ The copyright in this software is being made available under the BSD License, in
         const live = !!(v.isLive || v.liveNow);
         const sec = Number(v.sec || v.lengthSeconds || 0);
         return {
-          id: v.id || v.videoId || '', title: v.title || 'Video', channel: v.channel || v.author || 'YouTube',
+          id: v.id || v.videoId || '', title: v.title || 'Video', channel: v.channel || v.author || 'AZRTUBE',
           channelId: v.channelId || v.authorId || '', channelAvatar: httpsUrl(v.channelAvatar || ''),
           cat: v.cat || 'Trending', views: live ? 'LIVE' : (v.views || (v.viewCount != null ? fmtViews(v.viewCount) : '')),
           age: v.age || '', duration: live ? 'LIVE' : (v.duration || fmtDur(sec)),
@@ -1971,7 +1971,7 @@ The copyright in this software is being made available under the BSD License, in
       // 8. SPLASH & ZERO-JITTER SPRING TRACKS
       // ============================================================
       const splash = document.getElementById('splash'); let splashTimer = null;
-      function playSplash() { clearTimeout(splashTimer); splash.classList.remove('hide', 'active'); void splash.offsetWidth; splash.classList.add('active'); splashTimer = setTimeout(() => splash.classList.add('hide'), 1300); }
+      function playSplash() { clearTimeout(splashTimer); splash.classList.remove('hide', 'active'); void splash.offsetWidth; splash.classList.add('active'); splashTimer = setTimeout(() => splash.classList.add('hide'), 480); }
       splash.addEventListener('click', () => { clearTimeout(splashTimer); splash.classList.add('hide'); });
       playSplash();
       document.getElementById('btn-replay-sp').addEventListener('click', () => { closeAllModals(); playSplash(); });
@@ -2132,7 +2132,7 @@ The copyright in this software is being made available under the BSD License, in
           prof.liveFeed = items.slice(0, 60);
           saveState(); feedLoadedAt = Date.now(); feedError = '';
         } else if (!(getProfile().liveFeed || []).length) {
-          feedError = feedError || 'YouTube feed elcatmaz oldu';
+          feedError = feedError || 'Canlı axın əlçatmaz oldu';
         }
         if (!activeSearchQuery && currentTab === 'home') renderHomeFeed();
       }
@@ -2158,7 +2158,7 @@ The copyright in this software is being made available under the BSD License, in
         setSearchOpen(false);
         const parsed = parseYTLink(q);
         if (parsed && parsed.id) {
-          openWatch({ id: parsed.id, list: parsed.list || '', title: `Video (${parsed.id})`, channel: 'YouTube', channelId: '', cat: 'Trending', views: '', age: '', duration: 'HD' });
+          openWatch({ id: parsed.id, list: parsed.list || '', title: `Video (${parsed.id})`, channel: 'AZRTUBE', channelId: '', cat: 'Trending', views: '', age: '', duration: 'HD' });
           return;
         }
         const prof = getProfile();
@@ -2169,7 +2169,7 @@ The copyright in this software is being made available under the BSD License, in
         renderChannelResults([]);
         const strip = document.getElementById('search-strip'), txt = document.getElementById('search-strip-txt'), grid = document.getElementById('home-grid');
         strip.style.display = 'flex'; txt.textContent = `Axtarilir: "${q}"...`;
-        gridMessage(grid, `YouTube-da "<b>${esc(q)}</b>" axtarilir...<br/><span style="font-size:11.5px;">Bu bir nece saniye ceke biler</span>`);
+        gridMessage(grid, `"<b>${esc(q)}</b>" axtarılır...`);
 
         let items = [], channels = [], source = '';
         if (engineBase) {
@@ -2207,7 +2207,7 @@ The copyright in this software is being made available under the BSD License, in
             if (r.ok) {
               const d = await r.json();
               items = (d.items || []).map(it => ({ id: it.id.videoId, title: it.snippet.title, channel: it.snippet.channelTitle, channelId: it.snippet.channelId || '', cat: 'Trending', views: '', age: (it.snippet.publishedAt || '').slice(0, 10), duration: 'HD', sec: 0, likes: 0 })).filter(v => v.id);
-              if (items.length) source = 'youtube-api';
+              if (items.length) source = 'api';
             }
           } catch (_) {}
         }
@@ -2413,7 +2413,7 @@ The copyright in this software is being made available under the BSD License, in
           const c = catCache[activeCatKey];
           if (!c || (!c.items.length && !c.loading)) loadCategory(activeCatKey);
           if (c && c.items.length) { renderGrid(grid, c.items); return; }
-          gridMessage(grid, (c && c.loading) ? 'YouTube videolari yuklenir...' : 'Bu kateqoriyada video tapilmadi.');
+          gridMessage(grid, (c && c.loading) ? 'Videolar yüklənir...' : 'Bu kateqoriyada video tapılmadı.');
           return;
         }
 
@@ -2423,7 +2423,7 @@ The copyright in this software is being made available under the BSD License, in
           .map(v => ({ ...v, _s: (liveIds.has(v.id) ? 1 : 0) + (g.chS[v.channel] || 0) + (g.catS[v.cat] || 0), _r: g.chS[v.channel] ? `Subscribed: ${v.channel}` : (g.catS[v.cat] ? `Interest: ${v.cat}` : '') }))
           .sort((a, b) => b._s - a._s);
         const liveCount = (prof.liveFeed || []).length;
-        if (!liveCount && feedLoading) { gridMessage(grid, 'YouTube-dan canli videolar yuklenir...'); return; }
+        if (!liveCount && feedLoading) { gridMessage(grid, 'Canlı videolar yüklənir...'); return; }
         renderGrid(grid, list.length ? list : CATALOG, activeCatKey === 'For You');
         if (!liveCount && feedError) {
           const msg = document.createElement('div');
@@ -2608,38 +2608,43 @@ The copyright in this software is being made available under the BSD License, in
           destroyPlayer();
           const ifr = createEmbed(v.id, v.list, false);
           slot.appendChild(ifr); activeIframeEl = ifr; activePlayerBox = ifr;
-          setEngUI('standard', msg || 'YouTube Embed (ehtiyat rejim)');
+          setEngUI('standard', msg || 'Ehtiyat oynadıcı (iframe)');
           if (msg && msg !== '') showToast(msg);
         };
         const tryDash = () => {
           if (!isCur()) return;
           const manifest = `${INV_BASE}/api/manifest/dash/id/${encodeURIComponent(v.id)}?local=true`;
           if (window.dashjs) {
-            setEngUI('direct', 'AZR Direct - DASH yuklenir...');
-            showLoading('Yuksek keyfiyyetli axin yuklenir...');
+            setEngUI('direct', 'AZR Direct - DASH yüklənir...');
+            showLoading('Yüksək keyfiyyətli axın yüklənir...');
             destroyPlayer();
             const box = buildDashPlayer(manifest, 'AZR DASH', () => {
-              if (isCur()) fallbackEmbed('Birmbasa axin alinmadi - YouTube Embed');
+              if (isCur()) fallbackEmbed('Birbaşa axın alınmadı — ehtiyat oynadıcı');
             });
-            if (box) { slot.appendChild(box); setEngUI('direct', 'AZR Direct - DASH (reklamsiz)'); return; }
+            if (box) { slot.appendChild(box); setEngUI('direct', 'AZR Direct - DASH (reklamsız)'); return; }
           }
-          fallbackEmbed('Birmbasa axin alinmadi - YouTube Embed');
+          fallbackEmbed('Birbaşa axın alınmadı — ehtiyat oynadıcı');
         };
 
-        setEngUI('direct', 'Axis linki hazirlanir...');
-        showLoading('YouTube axisi hazirlanir...');
+        setEngUI('direct', 'Video hazırlanır...');
+        showLoading('Video hazırlanır...');
 
         // 1) AZR engine (yt-dlp + same-origin Range proxy) - desktop exe / server.py
+        //    Video elementine birbasa proxy URL-i verilir; server axini ozu cozur.
         if (engineBase) {
-          try {
-            await localApi(`/api/stream/${encodeURIComponent(v.id)}`, 25000);
-            if (!isCur()) return;
-            destroyPlayer();
-            const proxyUrl = `${engineBase}/api/proxy/${encodeURIComponent(v.id)}`;
-            slot.appendChild(buildHtml5Player(proxyUrl, 'AZR DIRECT', () => { if (isCur()) tryDash(); }, true));
-            setEngUI('direct', 'AZR Direct (reklamsiz) - engine');
-            return;
-          } catch (_) { if (!isCur()) return; }
+          destroyPlayer();
+          if (!isCur()) return;
+          const proxyUrl = `${engineBase}/api/proxy/${encodeURIComponent(v.id)}`;
+          let started = false;
+          const box = buildHtml5Player(proxyUrl, 'AZR DIRECT', () => { if (isCur()) tryDash(); }, true);
+          const vidEl = box.querySelector('video');
+          const markPlaying = () => { started = true; clearTimeout(playTimer); playTimer = null; setEngUI('direct', 'AZR Direct (reklamsız) - sürətli axın'); };
+          if (vidEl) { vidEl.addEventListener('playing', markPlaying, { once: true }); vidEl.addEventListener('canplay', markPlaying, { once: true }); }
+          slot.appendChild(box);
+          setEngUI('direct', 'AZR Direct (reklamsız) - sürətli axın');
+          // 14 saniye erzinde oynamasa, DASH ehtiyat rejimine kecirik.
+          playTimer = setTimeout(() => { if (isCur() && !started) tryDash(); }, 14000);
+          return;
         }
         tryDash();
       }
@@ -2667,7 +2672,7 @@ The copyright in this software is being made available under the BSD License, in
         saveState();
         mountPlayer(currentVideo, 'direct');
         document.getElementById('w-title').textContent = currentVideo.title || 'Video';
-        document.getElementById('w-ch-name').textContent = currentVideo.channel || 'YouTube';
+        document.getElementById('w-ch-name').textContent = currentVideo.channel || 'AZRTUBE';
         const wav = document.getElementById('w-ch-av');
         if (currentVideo.channelAvatar) { wav.style.backgroundImage = `url('${currentVideo.channelAvatar.replace(/'/g, '')}')`; wav.style.backgroundSize = 'cover'; wav.style.backgroundPosition = 'center'; wav.textContent = ''; }
         else { wav.style.backgroundImage = ''; wav.textContent = (currentVideo.channel || 'A').charAt(0).toUpperCase(); }
@@ -2694,7 +2699,7 @@ The copyright in this software is being made available under the BSD License, in
       async function loadRealComments(vid) {
         apiComments = [];
         const el = document.getElementById('cmt-list');
-        el.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:10px 0;">Loading real YouTube comments...</div>`;
+        el.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:10px 0;">Şərhlər yüklənir...</div>`;
         const mapInv = c => {
           const rl = Array.isArray(c.replies) ? c.replies : [];
           return {
@@ -2751,11 +2756,10 @@ The copyright in this software is being made available under the BSD License, in
           info.className = 'group-card';
           info.style.cssText = 'padding:14px;margin-bottom:12px;font-size:12px;color:var(--muted);line-height:1.5;';
           info.innerHTML = `
-            <div style="color:var(--ink);font-weight:600;margin-bottom:4px;">Live YouTube comments unavailable right now</div>
-            Public proxies are rate-limited in this environment. Add your free <b>YouTube Data API v3 Key</b> in Settings for 100% real YouTube comments, or open directly on YouTube.
+            <div style="color:var(--ink);font-weight:600;margin-bottom:4px;">Şərhlər hazırda əlçatan deyil</div>
+            Şərhləri göstərmək üçün Ayarlarda pulsuz <b>Video API açarı</b> əlavə et və ya bir az sonra yenidən yoxla.
             <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-              <button id="cmt-open-set" class="btn-primary" style="height:30px;font-size:11.5px;">Add API Key</button>
-              <a href="https://www.youtube.com/watch?v=${esc(vid)}" target="_blank" rel="noopener" class="btn-soft" style="height:30px;font-size:11.5px;text-decoration:none;">Open on YouTube ↗</a>
+              <button id="cmt-open-set" class="btn-primary" style="height:30px;font-size:11.5px;">API açarı əlavə et</button>
             </div>`;
           info.querySelector('#cmt-open-set').addEventListener('click', () => { openModal('settings-modal'); });
           el.appendChild(info);
@@ -2964,7 +2968,7 @@ The copyright in this software is being made available under the BSD License, in
       document.getElementById('lang-sel').addEventListener('change', e => { state.settings.lang = e.target.value; saveState(); applyLanguage(); showToast('Language updated'); });
       document.getElementById('holiday-sel').addEventListener('change', e => { state.settings.holiday = e.target.value; saveState(); startHolidayEngine(); });
       document.getElementById('holiday-int').addEventListener('change', e => { state.settings.holidayInt = e.target.value; saveState(); startHolidayEngine(); });
-      document.getElementById('btn-yt-api-save').addEventListener('click', () => { state.settings.ytApiKey = document.getElementById('yt-api-inp').value.trim(); saveState(); showToast('YouTube API Key saved'); if (currentVideo?.id) loadRealComments(currentVideo.id); });
+      document.getElementById('btn-yt-api-save').addEventListener('click', () => { state.settings.ytApiKey = document.getElementById('yt-api-inp').value.trim(); saveState(); showToast('API açarı saxlanıldı'); if (currentVideo?.id) loadRealComments(currentVideo.id); });
       document.getElementById('btn-engine-save').addEventListener('click', async () => {
         state.settings.engineUrl = document.getElementById('engine-url-inp').value.trim().replace(/\/+$/, '');
         state.settings.feedRegion = (document.getElementById('feed-region-inp').value.trim().toUpperCase() || 'AZ').slice(0, 2);

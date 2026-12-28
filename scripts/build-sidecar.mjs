@@ -8,9 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+// yt-dlp-in JS challenge solveri (vendor/*.js) importlib.resources ile oxunur;
+// PyInstaller bunlari avtomatik tapmir, ona gore --collect-all yt_dlp lazimdir.
 const pyinstaller = spawnSync(
   'python',
   ['-m', 'PyInstaller', '--onedir', '--name', 'server',
+   '--collect-all', 'yt_dlp',
    '--distpath', 'sidecar', '--workpath', 'build-pyinstaller',
    '--specpath', '.', '--noconfirm', 'server.py'],
   { cwd: root, stdio: 'inherit', shell: true },
